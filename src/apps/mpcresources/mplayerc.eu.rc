@@ -1728,6 +1728,7 @@ BEGIN
             MENUITEM "Row Interleaved (2x)",        ID_STEREO3D_ROW_INTERLEAVED_2X
             MENUITEM "Erdi GainAzpi",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
+            MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
             MENUITEM SEPARATOR
             MENUITEM "Alderantzizkatu Ezker/Eskuin",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -1908,6 +1909,7 @@ BEGIN
             MENUITEM "Row Interleaved (2x)",        ID_STEREO3D_ROW_INTERLEAVED_2X
             MENUITEM "Erdi GainAzpi",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
+            MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
             MENUITEM SEPARATOR
             MENUITEM "Alderantzizkatu Ezker/Eskuin",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -1997,6 +1999,7 @@ BEGIN
                 MENUITEM "Row Interleaved (2x)",        ID_STEREO3D_ROW_INTERLEAVED_2X
                 MENUITEM "Erdi GainAzpi",              ID_STEREO3D_HALFOVERUNDER
                 MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
+                MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
                 MENUITEM SEPARATOR
                 MENUITEM "Alderantzizkatu Ezker/Eskuin",             ID_STEREO3D_SWAP_LEFTRIGHT
             END
@@ -2075,6 +2078,7 @@ BEGIN
             MENUITEM "Row Interleaved (2x)",        ID_STEREO3D_ROW_INTERLEAVED_2X
             MENUITEM "Half OverUnder",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
+            MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
             MENUITEM SEPARATOR
             MENUITEM "Swap Left/Right",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -3912,6 +3916,8 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Ez erabili"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Aldez-alde"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Goi-behe"
+    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
+    IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED "3D Frame Packing modua ez dago konfiguratuta"
     IDS_SUB_POS_UP          "Azpidatziak kokapenak gora aldatzen ditu"
     IDS_SUB_POS_DOWN        "Azpidatziak kokapenak behera aldatzen ditu"
     IDS_SUB_POS_LEFT        "Azpidatziak kokapenak ezkerrera aldatzen ditu"

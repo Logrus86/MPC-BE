@@ -481,6 +481,12 @@ private:
 	CString m_LastOpenBDPath, m_BDLabel;
 	HMONITOR m_LastWindow_HM;
 
+	struct {
+		bool      bValid = false;
+		CString   displayName;
+		dispmode  dm;
+	} m_savedDispModeFP;
+
 	double m_PlaybackRate;
 
 	double m_ZoomX, m_ZoomY, m_PosX, m_PosY;

@@ -1725,6 +1725,7 @@ BEGIN
             MENUITEM "Row Interleaved (2x)",        ID_STEREO3D_ROW_INTERLEAVED_2X
             MENUITEM "Half OverUnder",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
+            MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
             MENUITEM SEPARATOR
             MENUITEM "Hoán đổi trái/phải",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -1905,6 +1906,7 @@ BEGIN
             MENUITEM "Row Interleaved (2x)",        ID_STEREO3D_ROW_INTERLEAVED_2X
             MENUITEM "Half OverUnder",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
+            MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
             MENUITEM SEPARATOR
             MENUITEM "Hoán đổi trái/phải",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -1994,6 +1996,7 @@ BEGIN
                 MENUITEM "Row Interleaved (2x)",        ID_STEREO3D_ROW_INTERLEAVED_2X
                 MENUITEM "Half OverUnder",              ID_STEREO3D_HALFOVERUNDER
                 MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
+                MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
                 MENUITEM SEPARATOR
                 MENUITEM "Hoán đổi trái/phải",             ID_STEREO3D_SWAP_LEFTRIGHT
             END
@@ -2072,6 +2075,7 @@ BEGIN
             MENUITEM "Row Interleaved (2x)",        ID_STEREO3D_ROW_INTERLEAVED_2X
             MENUITEM "Half OverUnder",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
+            MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
             MENUITEM SEPARATOR
             MENUITEM "Hoán đổi trái/phải",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -3909,6 +3913,8 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Không sử dụng"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Song song"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Trên và Dưới"
+    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
+    IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED "Chế độ Frame Packing 3D chưa được cấu hình"
     IDS_SUB_POS_UP          "Di chuyển vị trí phụ đề lên"
     IDS_SUB_POS_DOWN        "Di chuyển vị trí phụ đề xuống"
     IDS_SUB_POS_LEFT        "Di chuyển vị trí phụ đề sang trái"
