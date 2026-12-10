@@ -30,6 +30,7 @@
 #include <winternl.h>
 #include "Ifo.h"
 #include "MultiMonitor.h"
+#include "FramePacking3DFullscreen.h"
 #include "DSUtil/SysVersion.h"
 #include "DSUtil/FileHandle.h"
 #include "DSUtil/FileVersion.h"
@@ -827,6 +828,12 @@ BOOL CMPlayerCApp::InitInstance()
 	// process command line
 	PreProcessCommandLine();
 	m_s.ParseCommandLine(m_cmdln);
+
+	if (m_s.nCLSwitches & CLSW_FPEDID) {
+		// becomes the process exit code
+		AfxGetCurrentMessage()->wParam = FramePacking3DFullscreen::ApplyEdidOverride(m_s.strFPEdidDisplay, m_s.strFPEdidNew, m_s.strFPEdidOld);
+		return FALSE;
+	}
 
 	if (m_s.nCLSwitches & (CLSW_HELP | CLSW_UNRECOGNIZEDSWITCH)) { // show comandline help window
 		m_s.LoadSettings();

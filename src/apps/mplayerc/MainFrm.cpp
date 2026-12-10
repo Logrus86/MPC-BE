@@ -8134,7 +8134,12 @@ void CMainFrame::OnViewStereo3DMode(UINT nID)
 	CAppSettings& s = AfxGetAppSettings();
 	CRenderersSettings& rs = s.m_VRSettings;
 
-	s.iStereo3DMode = nID - ID_STEREO3D_AUTO;
+	const int iStereo3DMode = nID - ID_STEREO3D_AUTO;
+	if (iStereo3DMode == STEREO3D_FRAMEPACKING && s.iStereo3DMode != STEREO3D_FRAMEPACKING && !CheckFramePackingModes()) {
+		return;
+	}
+
+	s.iStereo3DMode = iStereo3DMode;
 	ASSERT(s.iStereo3DMode >= STEREO3D_AUTO && s.iStereo3DMode <= STEREO3D_FRAMEPACKING);
 
 	BOOL bMvcActive = FALSE;
@@ -9206,6 +9211,10 @@ void CMainFrame::OnUpdateSubtitlesForcedOnly(CCmdUI* pCmdUI)
 void CMainFrame::OnStereoSubtitles(UINT nID)
 {
 	auto& rs = GetRenderersSettings();
+
+	if (nID == ID_SUBTITLES_STEREO_FRAMEPACKING && rs.Stereo3DSets.iMode != SUBPIC_STEREO_FRAMEPACKING && !CheckFramePackingModes()) {
+		return;
+	}
 
 	CString osd = ResStr(IDS_SUBTITLES_STEREO);
 
@@ -11485,6 +11494,24 @@ bool CMainFrame::IsMvcDecodingActive()
 bool CMainFrame::IsFramePackingActive()
 {
 	return AfxGetAppSettings().iStereo3DMode == STEREO3D_FRAMEPACKING && IsMvcDecodingActive();
+}
+
+bool CMainFrame::CheckFramePackingModes()
+{
+	const CString monitor = FramePacking3DFullscreen::GetFullScreenMonitor();
+	if (FramePacking3DFullscreen::GetAvailableModes(monitor) & FramePacking3DFullscreen::FP_MODES_BASE) {
+		return true;
+	}
+
+	if (AfxMessageBox(ResStr(IDS_FRAMEPACKING_FIRSTTIME), MB_OKCANCEL | MB_ICONINFORMATION) != IDOK) {
+		return false;
+	}
+
+	CPPageFramePacking::s_bFirstTime = true;
+	ShowOptions(IDD_PPAGEFRAMEPACKING, true);
+	CPPageFramePacking::s_bFirstTime = false;
+
+	return (FramePacking3DFullscreen::GetAvailableModes(monitor) & FramePacking3DFullscreen::FP_MODES_BASE) != 0;
 }
 
 int CMainFrame::GetSubtitleStereoMode(bool bMvcActive)
@@ -17836,7 +17863,7 @@ bool CMainFrame::StopCapture()
 
 //
 
-void CMainFrame::ShowOptions(int idPage)
+void CMainFrame::ShowOptions(int idPage, bool bLockPage)
 {
 	const auto bOnTop = (::GetWindowLongPtrW(m_hWnd, GWL_EXSTYLE) & WS_EX_TOPMOST) == WS_EX_TOPMOST;
 	if (bOnTop) {
@@ -17847,6 +17874,9 @@ void CMainFrame::ShowOptions(int idPage)
 	s.iSelectedVideoRenderer = -1;
 
 	CPPageSheet options(ResStr(IDS_OPTIONS_CAPTION), GetModalParent(), idPage);
+	if (bLockPage) {
+		options.LockPage();
+	}
 
 	m_bInOptions = true;
 	INT_PTR dResult = options.DoModal();

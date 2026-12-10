@@ -182,6 +182,7 @@
     <ClCompile Include="PPageFileMediaInfo.cpp" />
     <ClCompile Include="PPageFormats.cpp" />
     <ClCompile Include="PPageFullscreen.cpp" />
+    <ClCompile Include="PPageFramePacking.cpp" />
     <ClCompile Include="PPageInternalFilters.cpp" />
     <ClCompile Include="PPageLogo.cpp" />
     <ClCompile Include="PPageMisc.cpp" />
@@ -324,6 +325,7 @@
     <ClInclude Include="PPageFileMediaInfo.h" />
     <ClInclude Include="PPageFormats.h" />
     <ClInclude Include="PPageFullscreen.h" />
+    <ClInclude Include="PPageFramePacking.h" />
     <ClInclude Include="PPageInternalFilters.h" />
     <ClInclude Include="PPageLogo.h" />
     <ClInclude Include="PPageMisc.h" />

@@ -362,7 +362,7 @@ class CMainFrame : public CFrameWnd, public CDropTarget, public CDPI
 
 	void CleanGraph();
 
-	void ShowOptions(int idPage = 0);
+	void ShowOptions(int idPage = 0, bool bLockPage = false);
 
 	HRESULT GetDisplayedImage(CSimpleBlock<BYTE>& dib, CString& errmsg);
 	HRESULT GetCurrentFrame(CSimpleBlock<BYTE>& dib, CString& errmsg);
@@ -489,6 +489,7 @@ private:
 
 	bool IsMvcDecodingActive();
 	bool IsFramePackingActive();
+	bool CheckFramePackingModes();
 	int  GetSubtitleStereoMode(bool bMvcActive);
 	void ApplyStereo3DSettings(bool bMvcActive);
 	void SetDispModeForced(const dispmode& dm, const CString& DisplayName);

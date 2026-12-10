@@ -79,7 +79,8 @@ constexpr auto CLSW_RESET              = (CLSW_AUDIORENDERER << 1);
 constexpr auto CLSW_RANDOMIZE          = (CLSW_RESET << 1);
 constexpr auto CLSW_VOLUME             = (CLSW_RANDOMIZE << 1);
 constexpr auto CLSW_DEVICE             = (CLSW_VOLUME << 1);
-constexpr auto CLSW_UNRECOGNIZEDSWITCH = (CLSW_DEVICE << 1);
+constexpr auto CLSW_FPEDID             = (CLSW_DEVICE << 1);
+constexpr auto CLSW_UNRECOGNIZEDSWITCH = (CLSW_FPEDID << 1);
 
 #define APP_RECENTFILES_MIN		5
 #define APP_RECENTFILES_DEF		20
@@ -480,6 +481,9 @@ public:
 	// Added a Debug display to the screen (/debug option)
 	bool			bShowDebugInfo;
 	int				iAdminOption;
+	CStringW		strFPEdidDisplay;
+	CStringW		strFPEdidNew;
+	CStringW		strFPEdidOld;
 
 	// Player
 	int				iMultipleInst;
@@ -619,6 +623,7 @@ public:
 
 	int				iStereo3DMode;
 	bool			bStereo3DSwapLR;
+	int				iStereo3DFPModes;
 
 	// Fullscreen
 	bool			fLaunchfullscreen;

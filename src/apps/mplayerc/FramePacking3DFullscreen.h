@@ -24,5 +24,34 @@
 #include "AppSettings.h"
 
 namespace FramePacking3DFullscreen {
+	enum : unsigned {
+		FP_1080P_23976 = 1 << 0,
+		FP_1080P_24    = 1 << 1,
+		FP_1080P_47952 = 1 << 2,
+		FP_1080P_48    = 1 << 3,
+		FP_1080P_5994  = 1 << 4,
+		FP_1080P_60    = 1 << 5,
+		FP_720P_5994   = 1 << 6,
+		FP_720P_60     = 1 << 7,
+
+		FP_MODES_COUNT        = 8,
+		FP_MODES_ALL          = (1 << FP_MODES_COUNT) - 1,
+		FP_MODES_BASE         = FP_1080P_23976 | FP_1080P_24,
+		FP_MODES_720P         = FP_720P_5994 | FP_720P_60,
+		FP_MODES_EXPERIMENTAL = FP_1080P_47952 | FP_1080P_48 | FP_1080P_5994 | FP_1080P_60,
+		FP_MODES_DEFAULT      = FP_MODES_BASE,
+	};
+
 	bool FindFpDispMode(const CString& displayName, double fps, int videoWidth, dispmode& outDm);
+
+	CString GetCurrentMonitor();
+	CString GetFullScreenMonitor();
+	std::vector<CString> GetMonitors();
+	CString GetMonitorName(const CString& displayName);
+	unsigned GetAvailableModes(const CString& displayName);
+	CString FormatModes(unsigned modes, LPCWSTR separator);
+	// adds and removes modes in the monitor EDID; returns the written modes that did not appear
+	unsigned ApplyModes(HWND hOwner, const CString& displayName, unsigned add, unsigned remove);
+
+	int ApplyEdidOverride(const CString& displayName, const CString& newEdid, const CString& oldEdid);
 }

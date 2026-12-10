@@ -1239,6 +1239,30 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,249,270,9
 END
 
+IDD_PPAGEFRAMEPACKING DIALOGEX 0, 0, 296, 264
+STYLE DS_SETFONT | WS_CHILD
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT           "HDMI 1.4a Frame Packing display modes for Stereo 3D.",IDC_STATIC,5,3,284,8
+    LTEXT           "Monitor:",IDC_STATIC,5,17,40,8
+    COMBOBOX        IDC_COMBO1,48,15,241,64,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    GROUPBOX        "720p (1280x1470), part of the HDMI 1.4a 3D format",IDC_STATIC,5,32,284,28
+    CONTROL         "59.94 Hz",IDC_CHECK7,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,45,50,9
+    CONTROL         "60 Hz",IDC_CHECK8,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,68,45,50,9
+    PUSHBUTTON      "All",IDC_BUTTON2,232,43,50,13
+    GROUPBOX        "1080p (1920x2205), part of the HDMI 1.4a 3D format",IDC_STATIC,5,64,284,28
+    CONTROL         "23.976 Hz",IDC_CHECK1,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,77,50,9
+    CONTROL         "24 Hz",IDC_CHECK2,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,68,77,50,9
+    PUSHBUTTON      "All",IDC_BUTTON3,232,75,50,13
+    GROUPBOX        "1080p (1920x2205), Experimental!",IDC_STATIC,5,96,284,28
+    CONTROL         "47.952 Hz",IDC_CHECK3,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,109,50,9
+    CONTROL         "48 Hz",IDC_CHECK4,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,68,109,50,9
+    CONTROL         "59.94 Hz",IDC_CHECK5,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,122,109,50,9
+    CONTROL         "60 Hz",IDC_CHECK6,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,176,109,50,9
+    PUSHBUTTON      "All",IDC_BUTTON4,232,107,50,13
+    LTEXT           "Administrator rights are required to apply the changes",IDC_STATIC,5,252,284,8
+END
+
 IDD_NAVIGATION_DLG DIALOGEX 0, 0, 150, 305
 STYLE DS_SETFONT | WS_CHILD
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -2576,6 +2600,7 @@ BEGIN
     IDD_PPAGECOLOR          "Vídeo::Correção de cor"
     IDD_PPAGESYNC           "Vídeo::Sincronização de quadros"
     IDD_PPAGEFULLSCREEN     "Vídeo::Tela cheia"
+    IDD_PPAGEFRAMEPACKING   "Video::Frame Packing 3D"
     IDD_PPAGEAUDIO          "Áudio"
     IDD_PPAGESOUNDPROCESSING "Áudio::Processamento de som"
     IDD_PPAGESUBTITLES      "Legendas"
@@ -3917,7 +3942,21 @@ BEGIN
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Lado a lado"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Topo e inferior"
     IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
-    IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED "O modo 3D Frame Packing não está configurado"
+    IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED "O modo 3D Frame Packing não está disponível"
+    IDS_FRAMEPACKING_FIRSTTIME "Stereo 3D Frame Packing mode is not available.\nConfigure a suitable monitor mode first."
+    IDS_FRAMEPACKING_EXISTING "These display modes already exist with non-standard timings:\n%s\n\nOverwrite them with the standard HDMI timings?\nYes - overwrite, No - keep them."
+    IDS_FRAMEPACKING_CREATED "Display modes created:\n%s"
+    IDS_FRAMEPACKING_NOTCREATED "Not created (the display or the graphics driver does not support them):\n%s"
+    IDS_FRAMEPACKING_UNAVAILABLE "The %s display mode could not be created: your monitor does not support it."
+    IDS_FRAMEPACKING_UNAVAILABLE2 "The %s display modes could not be created: your monitor does not support them."
+    IDS_FRAMEPACKING_WAIT   "Please wait... Setting up Frame Packing"
+    IDS_FRAMEPACKING_NEED24 "Select 1080p 23.976 Hz or 24 Hz: Frame Packing 3D needs at least one of them."
+    IDS_FRAMEPACKING_ERROR  "Failed to change the display modes (error %d)."
+    IDS_FRAMEPACKING_REBOOT "The display modes were written, but the graphics driver could not be restarted. Restart the computer to apply them."
+    IDS_FRAMEPACKING_NOEDID "Could not read the monitor's EDID."
+    IDS_FRAMEPACKING_NOSPACE "There is no room for more display modes in the monitor's EDID."
+    IDS_FRAMEPACKING_REMOVED "Display modes removed:\n%s"
+    IDS_FRAMEPACKING_EXPERIMENTAL "Not part of the HDMI 1.4a 3D format, but supported by some projectors."
     IDS_SUB_POS_UP          "Deslocar legenda na posição acima"
     IDS_SUB_POS_DOWN        "Deslocar legenda na posição abaixo"
     IDS_SUB_POS_LEFT        "Deslocar legenda na posição à esquerda"

@@ -31,6 +31,7 @@
 #include "DSUtil/std_helper.h"
 #include "filters/switcher/AudioSwitcher/IAudioSwitcherFilter.h"
 #include "AppSettings.h"
+#include "FramePacking3DFullscreen.h"
 #include "DSUtil/HTTPAsync.h"
 
 #include "PPageExternalFilters.h"
@@ -751,6 +752,7 @@ void CAppSettings::ResetSettings()
 
 	iStereo3DMode = STEREO3D_AUTO;
 	bStereo3DSwapLR = false;
+	iStereo3DFPModes = FramePacking3DFullscreen::FP_MODES_DEFAULT;
 
 	ShaderList.clear();
 	ShaderListScreenSpace.clear();
@@ -1406,6 +1408,7 @@ void CAppSettings::LoadSettings(bool bForce/* = false*/)
 
 	profile.ReadInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_MODE, iStereo3DMode, STEREO3D_AUTO, STEREO3D_FRAMEPACKING);
 	profile.ReadBool(IDS_R_SETTINGS, IDS_RS_STEREO3D_SWAPLEFTRIGHT, bStereo3DSwapLR);
+	profile.ReadInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_FP_MODES, iStereo3DFPModes, 0, FramePacking3DFullscreen::FP_MODES_ALL);
 
 	{ // load shader list
 		int curPos;
@@ -1776,6 +1779,7 @@ void CAppSettings::SaveSettings()
 
 	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_MODE, iStereo3DMode);
 	profile.WriteBool(IDS_R_SETTINGS, IDS_RS_STEREO3D_SWAPLEFTRIGHT, bStereo3DSwapLR);
+	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_FP_MODES, iStereo3DFPModes);
 
 	{ // save shader list
 		str.Empty();
@@ -2230,6 +2234,9 @@ void CAppSettings::ParseCommandLine(cmdLine& cmdln)
 	lDVDChapter = 0;
 	DVDPosition = {};
 	iAdminOption = 0;
+	strFPEdidDisplay.Empty();
+	strFPEdidNew.Empty();
+	strFPEdidOld.Empty();
 	sizeFixedWindow.SetSize(0, 0);
 	iMonitor = 0;
 	hMasterWnd = 0;
@@ -2353,6 +2360,12 @@ void CAppSettings::ParseCommandLine(cmdLine& cmdln)
 			else if (sw == L"adminoption" && next_available) {
 				nCLSwitches |= CLSW_ADMINOPTION;
 				iAdminOption = _wtoi(*it++);
+			}
+			else if (sw == L"fpedid" && std::distance(it, cmdln.end()) >= 3) {
+				nCLSwitches |= CLSW_FPEDID;
+				strFPEdidDisplay = *it++;
+				strFPEdidNew = *it++;
+				strFPEdidOld = *it++;
 			}
 			else if (sw == L"slave" && next_available) {
 				nCLSwitches |= CLSW_SLAVE;

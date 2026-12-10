@@ -1239,6 +1239,30 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,249,270,9
 END
 
+IDD_PPAGEFRAMEPACKING DIALOGEX 0, 0, 296, 264
+STYLE DS_SETFONT | WS_CHILD
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    LTEXT           "Режимы экрана HDMI 1.4a Frame Packing для Stereo 3D.",IDC_STATIC,5,3,284,8
+    LTEXT           "Монитор:",IDC_STATIC,5,17,40,8
+    COMBOBOX        IDC_COMBO1,48,15,241,64,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    GROUPBOX        "720p (1280x1470), входит в формат HDMI 1.4a 3D",IDC_STATIC,5,32,284,28
+    CONTROL         "59.94 Гц",IDC_CHECK7,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,45,50,9
+    CONTROL         "60 Гц",IDC_CHECK8,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,68,45,50,9
+    PUSHBUTTON      "Все",IDC_BUTTON2,232,43,50,13
+    GROUPBOX        "1080p (1920x2205), входит в формат HDMI 1.4a 3D",IDC_STATIC,5,64,284,28
+    CONTROL         "23.976 Гц",IDC_CHECK1,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,77,50,9
+    CONTROL         "24 Гц",IDC_CHECK2,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,68,77,50,9
+    PUSHBUTTON      "Все",IDC_BUTTON3,232,75,50,13
+    GROUPBOX        "1080p (1920x2205), Экспериментально!",IDC_STATIC,5,96,284,28
+    CONTROL         "47.952 Гц",IDC_CHECK3,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,14,109,50,9
+    CONTROL         "48 Гц",IDC_CHECK4,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,68,109,50,9
+    CONTROL         "59.94 Гц",IDC_CHECK5,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,122,109,50,9
+    CONTROL         "60 Гц",IDC_CHECK6,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,176,109,50,9
+    PUSHBUTTON      "Все",IDC_BUTTON4,232,107,50,13
+    LTEXT           "Для внесения изменений понадобятся права администратора",IDC_STATIC,5,252,284,8
+END
+
 IDD_NAVIGATION_DLG DIALOGEX 0, 0, 150, 305
 STYLE DS_SETFONT | WS_CHILD
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
@@ -2576,6 +2600,7 @@ BEGIN
     IDD_PPAGECOLOR          "Видео::Коррекция цвета"
     IDD_PPAGESYNC           "Видео::Синхронизация кадров"
     IDD_PPAGEFULLSCREEN     "Видео::Полный экран"
+    IDD_PPAGEFRAMEPACKING   "Видео::Frame Packing 3D"
     IDD_PPAGEAUDIO          "Аудио"
     IDD_PPAGESOUNDPROCESSING "Аудио::Обработка звука"
     IDD_PPAGESUBTITLES      "Субтитры"
@@ -3917,7 +3942,21 @@ BEGIN
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Горизонтальная стереопара"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Вертикальная стереопара"
     IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
-    IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED "Режим Frame Packing 3D не настроен"
+    IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED "Режим Frame Packing 3D недоступен"
+    IDS_FRAMEPACKING_FIRSTTIME "Режим стерео 3D Frame Packing недоступен.\nСначала настройте подходящий режим монитора."
+    IDS_FRAMEPACKING_EXISTING "Эти режимы экрана уже есть, но с нестандартными таймингами:\n%s\n\nПерезаписать их стандартными таймингами HDMI?\nДа - перезаписать, Нет - оставить как есть."
+    IDS_FRAMEPACKING_CREATED "Созданы режимы экрана:\n%s"
+    IDS_FRAMEPACKING_NOTCREATED "Не созданы (их не поддерживает дисплей или драйвер видеокарты):\n%s"
+    IDS_FRAMEPACKING_UNAVAILABLE "Режим %s создать не удалось - ваш монитор его не поддерживает."
+    IDS_FRAMEPACKING_UNAVAILABLE2 "Режимы %s создать не удалось - ваш монитор их не поддерживает."
+    IDS_FRAMEPACKING_WAIT   "Ждите... Идет настройка Frame Packing"
+    IDS_FRAMEPACKING_NEED24 "Отметьте 1080p 23.976 Гц или 24 Гц: для Frame Packing 3D нужен хотя бы один из них."
+    IDS_FRAMEPACKING_ERROR  "Не удалось изменить режимы экрана (ошибка %d)."
+    IDS_FRAMEPACKING_REBOOT "Режимы записаны, но перезапустить драйвер видеокарты не удалось. Перезагрузите компьютер, чтобы они появились."
+    IDS_FRAMEPACKING_NOEDID "Не удалось прочитать EDID монитора."
+    IDS_FRAMEPACKING_NOSPACE "В EDID монитора нет места для новых режимов."
+    IDS_FRAMEPACKING_REMOVED "Удалены режимы экрана:\n%s"
+    IDS_FRAMEPACKING_EXPERIMENTAL "Не входят в формат HDMI 1.4a 3D, но поддерживаются некоторыми проекторами."
     IDS_SUB_POS_UP          "Сдвиг позиции субтитров вверх"
     IDS_SUB_POS_DOWN        "Сдвиг позиции субтитров вниз"
     IDS_SUB_POS_LEFT        "Сдвиг позиции субтитров влево"

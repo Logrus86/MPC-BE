@@ -32,6 +32,7 @@
 #include "PPageColor.h"
 #include "PPageYoutube.h"
 #include "PPageFullscreen.h"
+#include "PPageFramePacking.h"
 #include "PPageSync.h"
 #include "PPageWebServer.h"
 #include "PPageInternalFilters.h"
@@ -90,6 +91,7 @@ private:
 	CPPageColor           m_color;
 	CPPageSync            m_sync;
 	CPPageFullscreen      m_fullscreen;
+	CPPageFramePacking    m_framepacking;
 	CPPageAudio           m_audio;
 	CPPageSoundProcessing m_soundprocessing;
 	CPPageSubtitles       m_subtitles;

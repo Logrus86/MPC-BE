@@ -62,6 +62,7 @@ CPPageSheet::CPPageSheet(LPCWSTR pszCaption, CWnd* pParentWnd, UINT idPage)
 	AddPage(&m_color);
 	AddPage(&m_sync);
 	AddPage(&m_fullscreen);
+	AddPage(&m_framepacking);
 	AddPage(&m_audio);
 	AddPage(&m_soundprocessing);
 	AddPage(&m_subtitles);

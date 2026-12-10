@@ -126,6 +126,9 @@
     <ClCompile Include="PPageFullscreen.cpp">
       <Filter>Player Options</Filter>
     </ClCompile>
+    <ClCompile Include="PPageFramePacking.cpp">
+      <Filter>Player Options</Filter>
+    </ClCompile>
     <ClCompile Include="PPageInterface.cpp">
       <Filter>Player Options</Filter>
     </ClCompile>
@@ -609,6 +612,9 @@
       <Filter>Player Options</Filter>
     </ClInclude>
     <ClInclude Include="PPageFullscreen.h">
+      <Filter>Player Options</Filter>
+    </ClInclude>
+    <ClInclude Include="PPageFramePacking.h">
       <Filter>Player Options</Filter>
     </ClInclude>
     <ClInclude Include="PPageInterface.h">
