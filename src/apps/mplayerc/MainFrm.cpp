@@ -1050,6 +1050,8 @@ void CMainFrame::OnClose()
 
 	SendAPICommand(CMD_DISCONNECT, L"\0"); // according to CMD_NOTIFYENDOFSTREAM (ctrl+f it here), you're not supposed to send NULL here
 
+	RestoreFramePackingDispMode();
+
 	if (s.fullScreenModes.bEnabled && s.fRestoreResAfterExit) {
 		SetDispMode(s.dmFSMonOnLaunch, s.strFSMonOnLaunch, TRUE);
 	}
@@ -4592,22 +4594,16 @@ void CMainFrame::OnFilePostOpenMedia(std::unique_ptr<OpenMediaData>& pOMD)
 		rs.Stereo3DSets.iTransform = STEREO3D_AsIs;
 	}
 	rs.Stereo3DSets.bSwapLR = s.bStereo3DSwapLR;
-	if (s.iStereo3DMode == STEREO3D_FRAMEPACKING) {
-		rs.Stereo3DSets.iMode = SUBPIC_STEREO_FRAMEPACKING;
-	}
-	if (m_pCAP) {
-		if (s.iStereo3DMode == STEREO3D_FRAMEPACKING && !bMvcActive) {
-			Stereo3DSettings tmpSets = rs.Stereo3DSets;
-			tmpSets.iMode = SUBPIC_STEREO_NONE;
-			m_pCAP->SetStereo3DSettings(&tmpSets);
-		} else {
-			m_pCAP->SetStereo3DSettings(&rs.Stereo3DSets);
-		}
-	}
+	ApplyStereo3DSettings(!!bMvcActive);
 
-	if (m_bFullScreen && bMvcActive && s.iStereo3DMode == STEREO3D_FRAMEPACKING
-			&& !m_savedDispModeFP.bValid) {
-		AutoChangeMonitorMode();
+	if (m_bFullScreen || IsD3DFullScreenMode()) {
+		if (s.iStereo3DMode == STEREO3D_FRAMEPACKING && bMvcActive) {
+			if (!m_savedDispModeFP.bValid) {
+				AutoChangeMonitorMode();
+			}
+		} else {
+			RestoreFramePackingDispMode();
+		}
 	}
 
 	if (OpenDeviceData *pDeviceData = dynamic_cast<OpenDeviceData*>(m_lastOMD.get())) {
@@ -8165,16 +8161,16 @@ void CMainFrame::OnViewStereo3DMode(UINT nID)
 		rs.Stereo3DSets.iTransform = STEREO3D_AsIs;
 	}
 	rs.Stereo3DSets.bSwapLR = s.bStereo3DSwapLR;
-	if (s.iStereo3DMode == STEREO3D_FRAMEPACKING) {
-		rs.Stereo3DSets.iMode = SUBPIC_STEREO_FRAMEPACKING;
-	}
-	if (m_pCAP) {
-		if (s.iStereo3DMode == STEREO3D_FRAMEPACKING && !bMvcActive) {
-			Stereo3DSettings tmpSets = rs.Stereo3DSets;
-			tmpSets.iMode = SUBPIC_STEREO_NONE;
-			m_pCAP->SetStereo3DSettings(&tmpSets);
-		} else {
-			m_pCAP->SetStereo3DSettings(&rs.Stereo3DSets);
+	ApplyStereo3DSettings(!!bMvcActive);
+
+	if (m_bFullScreen || IsD3DFullScreenMode()) {
+		if (s.iStereo3DMode == STEREO3D_FRAMEPACKING && bMvcActive) {
+			AutoChangeMonitorMode();
+		} else if (m_savedDispModeFP.bValid) {
+			RestoreFramePackingDispMode();
+			if (s.fullScreenModes.bEnabled == 1) {
+				AutoChangeMonitorMode();
+			}
 		}
 	}
 
@@ -8211,9 +8207,7 @@ void CMainFrame::OnViewSwapLeftRight()
 		}
 	}
 
-	if (m_pCAP) {
-		m_pCAP->SetStereo3DSettings(&s.m_VRSettings.Stereo3DSets);
-	}
+	ApplyStereo3DSettings(IsMvcDecodingActive());
 }
 
 void CMainFrame::OnViewOntop(UINT nID)
@@ -9235,7 +9229,7 @@ void CMainFrame::OnStereoSubtitles(UINT nID)
 	}
 
 	if (m_pCAP) {
-		m_pCAP->SetStereo3DSettings(&rs.Stereo3DSets);
+		ApplyStereo3DSettings(IsMvcDecodingActive());
 		m_pCAP->Invalidate();
 		RepaintVideo();
 	}
@@ -11108,9 +11102,9 @@ void CMainFrame::ToggleFullscreen(bool fToNearest, bool fSwitchScreenResWhenHasT
 		if (!m_bFirstFSAfterLaunchOnFullScreen) {
 			GetWindowRect(&m_lastWindowRect);
 		}
-		if ((s.fullScreenModes.bEnabled == 1 || s.iStereo3DMode == STEREO3D_FRAMEPACKING)
+		if ((s.fullScreenModes.bEnabled == 1 || IsFramePackingActive())
 				&& fSwitchScreenResWhenHasTo && (GetPlaybackMode() != PM_NONE)) {
-			AutoChangeMonitorMode();
+			AutoChangeMonitorMode(true);
 		}
 		m_LastWindow_HM = MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTONEAREST);
 
@@ -11145,15 +11139,8 @@ void CMainFrame::ToggleFullscreen(bool fToNearest, bool fSwitchScreenResWhenHasT
 		SetMenuBarVisibility(AFX_MBV_DISPLAYONFOCUS | AFX_MBV_DISPLAYONF10);
 	} else {
 		if (m_savedDispModeFP.bValid) {
-			const int savedBEn = s.fullScreenModes.bEnabled;
-			if (savedBEn != 1) {
-				s.fullScreenModes.bEnabled = 1;
-			}
-			SetDispMode(m_savedDispModeFP.dm, m_savedDispModeFP.displayName, CanSwitchD3DFS());
-			s.fullScreenModes.bEnabled = savedBEn;
-			m_savedDispModeFP.bValid = false;
-		}
-		else if (s.fullScreenModes.bEnabled == 1 && s.fullScreenModes.bApplyDefault) {
+			RestoreFramePackingDispMode();
+		} else if (s.fullScreenModes.bEnabled == 1 && s.fullScreenModes.bApplyDefault) {
 			CString strFullScreenMonitor = s.strFullScreenMonitor;
 			CString strFullScreenMonitorID = s.strFullScreenMonitorID;
 			if (strFullScreenMonitor == L"Current") {
@@ -11335,15 +11322,8 @@ void CMainFrame::ToggleD3DFullscreen(bool fSwitchScreenResWhenHasTo)
 			}
 
 			if (m_savedDispModeFP.bValid) {
-				const int savedBEn = s.fullScreenModes.bEnabled;
-				if (savedBEn != 1) {
-					s.fullScreenModes.bEnabled = 1;
-				}
-				SetDispMode(m_savedDispModeFP.dm, m_savedDispModeFP.displayName, CanSwitchD3DFS());
-				s.fullScreenModes.bEnabled = savedBEn;
-				m_savedDispModeFP.bValid = false;
-			}
-			else if (s.fullScreenModes.bEnabled == 1 && s.fullScreenModes.bApplyDefault) {
+				RestoreFramePackingDispMode();
+			} else if (s.fullScreenModes.bEnabled == 1 && s.fullScreenModes.bApplyDefault) {
 				CString strFullScreenMonitor = s.strFullScreenMonitor;
 				CString strFullScreenMonitorID = s.strFullScreenMonitorID;
 				if (strFullScreenMonitor == L"Current") {
@@ -11376,9 +11356,8 @@ void CMainFrame::ToggleD3DFullscreen(bool fSwitchScreenResWhenHasTo)
 			StartAutoHideCursor();
 		} else {
 			// Set the fullscreen display mode
-			if ((s.fullScreenModes.bEnabled == 1 || s.iStereo3DMode == STEREO3D_FRAMEPACKING)
-					&& fSwitchScreenResWhenHasTo) {
-				AutoChangeMonitorMode();
+			if ((s.fullScreenModes.bEnabled == 1 || IsFramePackingActive()) && fSwitchScreenResWhenHasTo) {
+				AutoChangeMonitorMode(true);
 			}
 
 			// Create a new D3D Fullscreen window
@@ -11410,10 +11389,9 @@ void CMainFrame::ToggleD3DFullscreen(bool fSwitchScreenResWhenHasTo)
 	}
 }
 
-void CMainFrame::AutoChangeMonitorMode()
+void CMainFrame::AutoChangeMonitorMode(bool bEnteringFullscreen/* = false*/)
 {
-	CAppSettings& s = AfxGetAppSettings();
-
+	const CAppSettings& s = AfxGetAppSettings();
 	CString strFullScreenMonitor = s.strFullScreenMonitor;
 	CString strFullScreenMonitorID = s.strFullScreenMonitorID;
 	BOOL bMonValid = FALSE;
@@ -11443,43 +11421,14 @@ void CMainFrame::AutoChangeMonitorMode()
 		}
 	}
 
-	if (!bMonValid) {
-		return;
-	}
-
-	BOOL bMvcActive = FALSE;
-	if (CComQIPtr<IExFilterConfig> pEFC = FindFilter(__uuidof(CMPCVideoDecFilter), m_pGB)) {
-		pEFC->Flt_GetInt("decode_mode_mvc", &bMvcActive);
-	}
-	if (s.iStereo3DMode == STEREO3D_FRAMEPACKING && bMvcActive) {
-		dispmode fpDm;
-		CStringW fpDisplay;
-		if (!FramePacking3DFullscreen::FindFpDispMode(strFullScreenMonitor, s.iStereo3DFPRefreshHz, fpDm, fpDisplay)) {
-			AfxMessageBox(ResStr(IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED),
-				MB_ICONWARNING | MB_OK);
-			return;
-		}
-		s.iStereo3DFPRefreshHz = fpDm.freq;
-
-		dispmode prev;
-		if (GetCurDispMode(prev, strFullScreenMonitor) && prev.bValid) {
-			m_savedDispModeFP.bValid      = true;
-			m_savedDispModeFP.displayName = strFullScreenMonitor;
-			m_savedDispModeFP.dm          = prev;
-		}
-
-		// SetDispMode() bails out when fullScreenModes.bEnabled != 1
-		const int savedBEn = s.fullScreenModes.bEnabled;
-		if (savedBEn != 1) {
-			s.fullScreenModes.bEnabled = 1;
-		}
-		SetDispMode(fpDm, strFullScreenMonitor, CanSwitchD3DFS());
-		s.fullScreenModes.bEnabled = savedBEn;
+	if (bMonValid && IsFramePackingActive()
+			&& (bEnteringFullscreen || m_bFullScreen || IsD3DFullScreenMode())
+			&& SetFramePackingDispMode(strFullScreenMonitor)) {
 		return;
 	}
 
 	// Set Display Mode
-	if (s.fullScreenModes.bEnabled) {
+	if (s.fullScreenModes.bEnabled && bMonValid == TRUE) {
 		double dFPS = 0.0;
 		if (m_dMediaInfoFPS > 0.9) {
 			dFPS = m_dMediaInfoFPS;
@@ -11521,6 +11470,86 @@ void CMainFrame::AutoChangeMonitorMode()
 				}
 			}
 		}
+	}
+}
+
+bool CMainFrame::IsMvcDecodingActive()
+{
+	BOOL bMvcActive = FALSE;
+	if (CComQIPtr<IExFilterConfig> pEFC = FindFilter(__uuidof(CMPCVideoDecFilter), m_pGB)) {
+		pEFC->Flt_GetInt("decode_mode_mvc", &bMvcActive);
+	}
+	return !!bMvcActive;
+}
+
+bool CMainFrame::IsFramePackingActive()
+{
+	return AfxGetAppSettings().iStereo3DMode == STEREO3D_FRAMEPACKING && IsMvcDecodingActive();
+}
+
+int CMainFrame::GetSubtitleStereoMode(bool bMvcActive)
+{
+	const CAppSettings& s = AfxGetAppSettings();
+	if (s.iStereo3DMode == STEREO3D_FRAMEPACKING) {
+		return bMvcActive ? SUBPIC_STEREO_FRAMEPACKING : SUBPIC_STEREO_NONE;
+	}
+	return s.m_VRSettings.Stereo3DSets.iMode;
+}
+
+void CMainFrame::ApplyStereo3DSettings(bool bMvcActive)
+{
+	if (m_pCAP) {
+		Stereo3DSettings stereo3DSets = AfxGetAppSettings().m_VRSettings.Stereo3DSets;
+		stereo3DSets.iMode = GetSubtitleStereoMode(bMvcActive);
+		m_pCAP->SetStereo3DSettings(&stereo3DSets);
+	}
+}
+
+// SetDispMode() does nothing while the automatic display mode change is off
+void CMainFrame::SetDispModeForced(const dispmode& dm, const CString& DisplayName)
+{
+	CAppSettings& s = AfxGetAppSettings();
+	const int bEnabled = s.fullScreenModes.bEnabled;
+	if (!bEnabled) {
+		s.fullScreenModes.bEnabled = 1;
+	}
+	SetDispMode(dm, DisplayName, CanSwitchD3DFS());
+	s.fullScreenModes.bEnabled = bEnabled;
+}
+
+bool CMainFrame::SetFramePackingDispMode(const CString& DisplayName)
+{
+	double dFPS = m_dMediaInfoFPS;
+	if (dFPS <= 0.9) {
+		const REFERENCE_TIME rtAvgTimePerFrame = std::llround(GetAvgTimePerFrame(FALSE) * 10000000i64);
+		dFPS = rtAvgTimePerFrame > 0 ? 10000000.0 / rtAvgTimePerFrame : 0.0;
+	}
+
+	dispmode fpDm;
+	if (!FramePacking3DFullscreen::FindFpDispMode(DisplayName, dFPS, fpDm)) {
+		m_OSD.DisplayMessage(OSD_TOPLEFT, ResStr(IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED), 5000);
+		return false;
+	}
+
+	// Keep the mode saved before Frame Packing: this is called again while it is on
+	if (!m_savedDispModeFP.bValid) {
+		dispmode prev;
+		if (GetCurDispMode(prev, DisplayName) && prev.bValid) {
+			m_savedDispModeFP.bValid      = true;
+			m_savedDispModeFP.displayName = DisplayName;
+			m_savedDispModeFP.dm          = prev;
+		}
+	}
+
+	SetDispModeForced(fpDm, DisplayName);
+	return true;
+}
+
+void CMainFrame::RestoreFramePackingDispMode()
+{
+	if (m_savedDispModeFP.bValid) {
+		m_savedDispModeFP.bValid = false;
+		SetDispModeForced(m_savedDispModeFP.dm, m_savedDispModeFP.displayName);
 	}
 }
 
@@ -15440,12 +15469,14 @@ void CMainFrame::SetupSubtitlesSubMenu()
 	submenu2.AppendMenuW(MF_BYCOMMAND | MF_STRING | MF_ENABLED, ID_SUBTITLES_FORCEDONLY, ResStr(IDS_SUBTITLES_FORCED));
 	submenu.AppendMenuW(MF_STRING | MF_POPUP | MF_ENABLED, (UINT_PTR)submenu2.Detach(), ResStr(IDS_AG_ADVANCED));
 
-	auto SetFlags = [](int smode) {
-		if (AfxGetAppSettings().m_VRSettings.Stereo3DSets.iMode == smode) {
-			return MF_BYCOMMAND | MF_STRING | MF_ENABLED | MF_CHECKED | MFT_RADIOCHECK;
-		} else {
-			return MF_BYCOMMAND | MF_STRING | MF_ENABLED;
+	const bool bAutoLayout = AfxGetAppSettings().iStereo3DMode == STEREO3D_FRAMEPACKING;
+	const int iStereoMode = GetSubtitleStereoMode(IsMvcDecodingActive());
+	auto SetFlags = [&](int smode) {
+		UINT flags = MF_BYCOMMAND | MF_STRING | (bAutoLayout ? MF_GRAYED : MF_ENABLED);
+		if (iStereoMode == smode) {
+			flags |= MF_CHECKED | MFT_RADIOCHECK;
 		}
+		return flags;
 	};
 
 	CMenu submenu3;
@@ -15473,13 +15504,14 @@ void CMainFrame::SetupSubtitlesRButtonMenu()
 	submenu.AppendMenuW(MF_BYCOMMAND | MF_STRING | MF_ENABLED, ID_SUBTITLES_FORCEDONLY, ResStr(IDS_SUBTITLES_FORCED));
 	submenu.AppendMenuW(MF_SEPARATOR);
 
-	auto SetFlags = [](int smode) {
-		if (AfxGetAppSettings().m_VRSettings.Stereo3DSets.iMode == smode) {
-			return MF_BYCOMMAND | MF_STRING | MF_ENABLED | MF_CHECKED | MFT_RADIOCHECK;
+	const bool bAutoLayout = AfxGetAppSettings().iStereo3DMode == STEREO3D_FRAMEPACKING;
+	const int iStereoMode = GetSubtitleStereoMode(IsMvcDecodingActive());
+	auto SetFlags = [&](int smode) {
+		UINT flags = MF_BYCOMMAND | MF_STRING | (bAutoLayout ? MF_GRAYED : MF_ENABLED);
+		if (iStereoMode == smode) {
+			flags |= MF_CHECKED | MFT_RADIOCHECK;
 		}
-		else {
-			return MF_BYCOMMAND | MF_STRING | MF_ENABLED;
-		}
+		return flags;
 	};
 
 	CMenu submenu3;

@@ -487,6 +487,14 @@ private:
 		dispmode  dm;
 	} m_savedDispModeFP;
 
+	bool IsMvcDecodingActive();
+	bool IsFramePackingActive();
+	int  GetSubtitleStereoMode(bool bMvcActive);
+	void ApplyStereo3DSettings(bool bMvcActive);
+	void SetDispModeForced(const dispmode& dm, const CString& DisplayName);
+	bool SetFramePackingDispMode(const CString& DisplayName);
+	void RestoreFramePackingDispMode();
+
 	double m_PlaybackRate;
 
 	double m_ZoomX, m_ZoomY, m_PosX, m_PosY;
@@ -558,7 +566,7 @@ private:
 	// void OpenSetupToolBar();
 	void OpenSetupCaptureBar();
 
-	void AutoChangeMonitorMode();
+	void AutoChangeMonitorMode(bool bEnteringFullscreen = false);
 	double m_dMediaInfoFPS;
 	bool m_bNeedAutoChangeMonitorMode = false;
 

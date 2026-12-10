@@ -640,8 +640,6 @@ public:
 	CString			strFSMonOnLaunch;
 	int				iDMChangeDelay;
 
-	int				iStereo3DFPRefreshHz = 0;
-
 	CString strTabs;
 
 	// Sync Renderer Settings

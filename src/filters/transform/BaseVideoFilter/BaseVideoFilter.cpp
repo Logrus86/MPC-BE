@@ -368,6 +368,17 @@ HRESULT CBaseVideoFilter::GetMediaType(int iPosition, CMediaType* pmt)
 		m_aryout *= 2;
 
 		if (m_bMVC_Output_FramePacking) {
+			// The gap adds lines but no picture: scale the display aspect ratio by 2H / (2H + gap)
+			int num = h, den = h + MVC_FRAMEPACKING_GAP_LINES;
+			ReduceDim(num, den);
+			arx *= num;
+			ary *= den;
+
+			num = m_hout, den = m_hout + MVC_FRAMEPACKING_GAP_LINES;
+			ReduceDim(num, den);
+			m_arxout *= num;
+			m_aryout *= den;
+
 			h      += MVC_FRAMEPACKING_GAP_LINES;
 			m_hout += MVC_FRAMEPACKING_GAP_LINES;
 		}

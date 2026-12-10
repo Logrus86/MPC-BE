@@ -23,70 +23,56 @@
 
 namespace FramePacking3DFullscreen {
 
-static constexpr LONG kFpWidth  = 1920;
-static constexpr LONG kFpHeight = 2205;
+static constexpr DWORD kFpWidth  = 1920;
+static constexpr DWORD kFpHeight = 2205;
 
-static CStringW ResolveDisplayName(const CStringW& displayName)
+// Windows reports the NTSC-style rates rounded down: 23 = 23.976 Hz, 59 = 59.94 Hz, ...
+static double ActualRefreshRate(DWORD hz)
 {
-	if (!displayName.IsEmpty() && displayName != L"Current") {
-		return displayName;
+	switch (hz) {
+	case 23: case 29: case 47: case 59: case 71: case 119:
+		return (hz + 1) / 1.001;
 	}
-
-	const HWND hWnd = AfxGetApp() && AfxGetApp()->m_pMainWnd
-		? AfxGetApp()->m_pMainWnd->GetSafeHwnd()
-		: nullptr;
-	const HMONITOR hMon = MonitorFromWindow(hWnd ? hWnd : ::GetDesktopWindow(),
-	                                         MONITOR_DEFAULTTOPRIMARY);
-	MONITORINFOEXW mi = {};
-	mi.cbSize = sizeof(mi);
-	if (GetMonitorInfoW(hMon, &mi)) {
-		return CStringW(mi.szDevice);
-	}
-	return CStringW();
+	return hz;
 }
 
-static bool MatchOneRate(const CStringW& dev, DWORD wantHz, dispmode& outDm)
+bool FindFpDispMode(const CString& displayName, double fps, dispmode& outDm)
 {
-	DEVMODEW dm = {};
-	dm.dmSize = sizeof(dm);
-	for (DWORD i = 0; EnumDisplaySettingsW(dev, i, &dm); ++i) {
-		if (dm.dmPelsWidth        == (DWORD)kFpWidth
-		 && dm.dmPelsHeight       == (DWORD)kFpHeight
-		 && dm.dmDisplayFrequency == wantHz
-		 && dm.dmBitsPerPel       == 32
-		 && !(dm.dmDisplayFlags & DM_INTERLACED)) {
-			outDm.bValid          = true;
-			outDm.size            = CSize(dm.dmPelsWidth, dm.dmPelsHeight);
-			outDm.bpp             = (int)dm.dmBitsPerPel;
-			outDm.freq            = (int)dm.dmDisplayFrequency;
-			outDm.dmDisplayFlags  = dm.dmDisplayFlags;
-			return true;
-		}
-	}
-	return false;
-}
-
-bool FindFpDispMode(const CStringW& displayName,
-                    int preferredHz,
-                    dispmode& outDm,
-                    CStringW& outDisplayName)
-{
-	const CStringW dev = ResolveDisplayName(displayName);
-	outDisplayName = dev;
-	if (dev.IsEmpty()) {
+	if (displayName.IsEmpty()) {
 		return false;
 	}
-
-	if (preferredHz > 0 && MatchOneRate(dev, (DWORD)preferredHz, outDm)) {
-		return true;
+	if (fps <= 0.0) {
+		fps = 24000.0 / 1001;
 	}
 
-	for (DWORD want : { 120u, 60u, 24u }) {
-		if (MatchOneRate(dev, want, outDm)) {
-			return true;
+	DEVMODEW dm = {};
+	dm.dmSize = sizeof(dm);
+	bool bFound = false;
+	double bestError = 0.0;
+	for (DWORD i = 0; EnumDisplaySettingsW(displayName, i, &dm); ++i) {
+		if (dm.dmPelsWidth != kFpWidth || dm.dmPelsHeight != kFpHeight
+				|| dm.dmBitsPerPel != 32 || (dm.dmDisplayFlags & DM_INTERLACED)
+				|| dm.dmDisplayFrequency <= 1) {
+			continue;
+		}
+
+		const double ratio = ActualRefreshRate(dm.dmDisplayFrequency) / fps;
+		const double multiple = std::max(1.0, std::round(ratio));
+		const double error = std::abs(ratio - multiple) / multiple;
+
+		if (!bFound || error < bestError - 1e-4
+				|| (error < bestError + 1e-4 && (int)dm.dmDisplayFrequency > outDm.freq)) {
+			bFound = true;
+			bestError = error;
+			outDm.bValid         = true;
+			outDm.size           = CSize(dm.dmPelsWidth, dm.dmPelsHeight);
+			outDm.bpp            = (int)dm.dmBitsPerPel;
+			outDm.freq           = (int)dm.dmDisplayFrequency;
+			outDm.dmDisplayFlags = dm.dmDisplayFlags;
 		}
 	}
-	return false;
+
+	return bFound;
 }
 
 } // namespace FramePacking3DFullscreen

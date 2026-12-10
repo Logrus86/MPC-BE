@@ -284,6 +284,7 @@ int CAllocatorPresenterImpl::GetStereoSubtitlesOffset(REFERENCE_TIME rtNow)
 
 	if (m_Stereo3DSets.iMode != SUBPIC_STEREO_SIDEBYSIDE
 			&& m_Stereo3DSets.iMode != SUBPIC_STEREO_TOPANDBOTTOM
+			&& m_Stereo3DSets.iMode != SUBPIC_STEREO_FRAMEPACKING
 			&& m_Stereo3DSets.iTransform != STEREO3D_HalfOverUnder_to_Interlace) {
 		return 0;
 	}

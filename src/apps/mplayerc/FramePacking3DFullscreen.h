@@ -24,8 +24,5 @@
 #include "AppSettings.h"
 
 namespace FramePacking3DFullscreen {
-	bool FindFpDispMode(const CStringW& displayName,
-	                    int preferredHz,
-	                    dispmode& outDm,
-	                    CStringW& outDisplayName);
+	bool FindFpDispMode(const CString& displayName, double fps, dispmode& outDm);
 }

@@ -54,6 +54,30 @@ inline void CopyEverySecondLineSSE2(uint8_t* dst, uint8_t* src1, uint8_t* src2, 
   }
 }
 
+inline void CopyPlaneRows(uint8_t* dst, ptrdiff_t dstPitch, const uint8_t* src, ptrdiff_t srcPitch, int bytes, int rows)
+{
+  if (dstPitch == srcPitch) {
+    PIXCONV_MEMCPY_ALIGNED(dst, src, srcPitch * rows)
+  } else {
+    for (int y = 0; y < rows; y++) {
+      memcpy(dst + y * dstPitch, src + y * srcPitch, bytes);
+    }
+  }
+}
+
+inline void AverageRowsSSE2(uint8_t* dst, const uint8_t* a, const uint8_t* b, int bytes)
+{
+  int i = 0;
+  for (; i + 16 <= bytes; i += 16) {
+    const __m128i va = _mm_loadu_si128((const __m128i*)(a + i));
+    const __m128i vb = _mm_loadu_si128((const __m128i*)(b + i));
+    _mm_storeu_si128((__m128i*)(dst + i), _mm_avg_epu8(va, vb));
+  }
+  for (; i < bytes; i++) {
+    dst[i] = (uint8_t)((a[i] + b[i] + 1) >> 1);
+  }
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Bitstream buffering
 ////////////////////////////////////////////////////////////////////////////////
@@ -666,33 +690,47 @@ HRESULT CMSDKDecoder::DeliverOutput(MVCBuffer * pBaseView, MVCBuffer * pExtraVie
         swapLR = !swapLR;
       }
 
-      const int eyeH    = pBaseView->surface.Info.CropH;
-      const int gapH    = (m_iOutputMode == MVC_OUTPUT_FramePacking) ? MVC_FRAMEPACKING_GAP_LINES : 0;
-      const ptrdiff_t pitch = pBaseView->surface.Data.PitchLow;
+      const int eyeH = pBaseView->surface.Info.CropH;
+      const int gapH = (m_iOutputMode == MVC_OUTPUT_FramePacking) ? MVC_FRAMEPACKING_GAP_LINES : 0;
+      const ptrdiff_t srcPitch = pBaseView->surface.Data.PitchLow;
+      ASSERT((eyeH & 1) == 0);
 
       // luminance
+      const ptrdiff_t dstPitch = m_pFrame->linesize[0];
       uint8_t* dst = m_pFrame->data[0];
-      uint8_t* srcBase = swapLR ? pExtraView->surface.Data.Y : pBaseView->surface.Data.Y;
-      uint8_t* srcExtra = swapLR ? pBaseView->surface.Data.Y : pExtraView->surface.Data.Y;
+      const uint8_t* srcTop    = swapLR ? pExtraView->surface.Data.Y : pBaseView->surface.Data.Y;
+      const uint8_t* srcBottom = swapLR ? pBaseView->surface.Data.Y : pExtraView->surface.Data.Y;
 
-      const ptrdiff_t eyePlaneY = pitch * eyeH;
-      PIXCONV_MEMCPY_ALIGNED(dst, srcBase, eyePlaneY);
-      if (gapH) {
-        memset(dst + eyePlaneY, 0, pitch * gapH);
+      CopyPlaneRows(dst, dstPitch, srcTop, srcPitch, width, eyeH);
+      for (int y = 0; y < gapH; y++) {
+        memset(dst + (eyeH + y) * dstPitch, 16, width);
       }
-      PIXCONV_MEMCPY_ALIGNED(dst + eyePlaneY + pitch * gapH, srcExtra, eyePlaneY);
+      CopyPlaneRows(dst + (eyeH + gapH) * dstPitch, dstPitch, srcBottom, srcPitch, width, eyeH);
 
       // color
-      dst  = m_pFrame->data[1];
-      srcBase  = swapLR ? pExtraView->surface.Data.UV : pBaseView->surface.Data.UV;
-      srcExtra = swapLR ? pBaseView->surface.Data.UV : pExtraView->surface.Data.UV;
+      const ptrdiff_t dstPitchUV = m_pFrame->linesize[1];
+      uint8_t* dstUV = m_pFrame->data[1];
+      srcTop    = swapLR ? pExtraView->surface.Data.UV : pBaseView->surface.Data.UV;
+      srcBottom = swapLR ? pBaseView->surface.Data.UV : pExtraView->surface.Data.UV;
 
-      const ptrdiff_t eyePlaneUV = pitch * eyeH / 2;
-      PIXCONV_MEMCPY_ALIGNED(dst, srcBase, eyePlaneUV);
-      if (gapH) {
-        memset(dst + eyePlaneUV, 128, pitch * (gapH / 2));
+      const int eyeC = eyeH / 2;
+      const int gapC = gapH / 2;
+      CopyPlaneRows(dstUV, dstPitchUV, srcTop, srcPitch, width, eyeC);
+      for (int y = 0; y < gapC; y++) {
+        memset(dstUV + (eyeC + y) * dstPitchUV, 128, width);
       }
-      PIXCONV_MEMCPY_ALIGNED(dst + eyePlaneUV + pitch * (gapH / 2), srcExtra, eyePlaneUV);
+      uint8_t* dstBottomUV = dstUV + (eyeC + gapC) * dstPitchUV;
+      if (gapH & 1) {
+        // An odd gap shifts the bottom view by half a chroma row: resample its chroma rows.
+        // The last chroma row of the frame (odd total height) is filled here as well.
+        for (int y = 0; y <= eyeC; y++) {
+          const uint8_t* a = srcBottom + std::max(y - 1, 0) * srcPitch;
+          const uint8_t* b = srcBottom + std::min(y, eyeC - 1) * srcPitch;
+          AverageRowsSSE2(dstBottomUV + y * dstPitchUV, a, b, width);
+        }
+      } else {
+        CopyPlaneRows(dstBottomUV, dstPitchUV, srcBottom, srcPitch, width, eyeC);
+      }
     }
     else {
       allocateFrame(true);
