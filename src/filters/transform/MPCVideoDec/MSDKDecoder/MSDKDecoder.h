@@ -49,7 +49,7 @@ enum {
   MVC_OUTPUT_Mono,          // force mono frame (left)
   MVC_OUTPUT_HalfTopBottom, // convert to stereoscopic half height anamorphic video
   MVC_OUTPUT_TopBottom,     // convert to two images packed vertically
-  MVC_OUTPUT_FramePacking   // HDMI 1.4a Frame Packing: two images packed vertically with a 45-line gap
+  MVC_OUTPUT_FramePacking   // HDMI 1.4a Frame Packing: two images packed vertically with a gap between them
 };
 
 class CMPCVideoDecFilter;

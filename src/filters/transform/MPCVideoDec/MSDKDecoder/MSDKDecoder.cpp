@@ -609,7 +609,7 @@ HRESULT CMSDKDecoder::DeliverOutput(MVCBuffer * pBaseView, MVCBuffer * pExtraVie
   if (m_iOutputMode == MVC_OUTPUT_TopBottom) {
     height = height * 2;
   } else if (m_iOutputMode == MVC_OUTPUT_FramePacking) {
-    height = height * 2 + MVC_FRAMEPACKING_GAP_LINES;
+    height = height * 2 + MvcFramePackingGap(height);
   }
 
   CSize aspect(width, height);
@@ -691,7 +691,7 @@ HRESULT CMSDKDecoder::DeliverOutput(MVCBuffer * pBaseView, MVCBuffer * pExtraVie
       }
 
       const int eyeH = pBaseView->surface.Info.CropH;
-      const int gapH = (m_iOutputMode == MVC_OUTPUT_FramePacking) ? MVC_FRAMEPACKING_GAP_LINES : 0;
+      const int gapH = (m_iOutputMode == MVC_OUTPUT_FramePacking) ? MvcFramePackingGap(eyeH) : 0;
       const ptrdiff_t srcPitch = pBaseView->surface.Data.PitchLow;
       ASSERT((eyeH & 1) == 0);
 

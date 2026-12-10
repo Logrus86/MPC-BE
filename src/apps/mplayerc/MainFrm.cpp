@@ -11525,8 +11525,17 @@ bool CMainFrame::SetFramePackingDispMode(const CString& DisplayName)
 		dFPS = rtAvgTimePerFrame > 0 ? 10000000.0 / rtAvgTimePerFrame : 0.0;
 	}
 
+	CSize videoSize;
+	if (m_pCAP) {
+		videoSize = m_pCAP->GetVideoSize();
+	} else if (m_pMFVDC) {
+		m_pMFVDC->GetNativeVideoSize(&videoSize, nullptr);
+	} else if (m_pBV) {
+		m_pBV->GetVideoSize(&videoSize.cx, &videoSize.cy);
+	}
+
 	dispmode fpDm;
-	if (!FramePacking3DFullscreen::FindFpDispMode(DisplayName, dFPS, fpDm)) {
+	if (!FramePacking3DFullscreen::FindFpDispMode(DisplayName, dFPS, videoSize.cx, fpDm)) {
 		m_OSD.DisplayMessage(OSD_TOPLEFT, ResStr(IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED), 5000);
 		return false;
 	}

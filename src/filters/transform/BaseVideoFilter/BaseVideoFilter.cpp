@@ -360,6 +360,8 @@ HRESULT CBaseVideoFilter::GetMediaType(int iPosition, CMediaType* pmt)
 	m_arxout = m_arxin;
 	m_aryout = m_aryin;
 
+	const int gapFP = m_bMVC_Output_FramePacking ? MvcFramePackingGap(m_hin) : 0;
+
 	if (m_bMVC_Output_TopBottom || m_bMVC_Output_FramePacking) {
 		h *= 2;
 		m_hout *= 2;
@@ -369,18 +371,18 @@ HRESULT CBaseVideoFilter::GetMediaType(int iPosition, CMediaType* pmt)
 
 		if (m_bMVC_Output_FramePacking) {
 			// The gap adds lines but no picture: scale the display aspect ratio by 2H / (2H + gap)
-			int num = h, den = h + MVC_FRAMEPACKING_GAP_LINES;
+			int num = h, den = h + gapFP;
 			ReduceDim(num, den);
 			arx *= num;
 			ary *= den;
 
-			num = m_hout, den = m_hout + MVC_FRAMEPACKING_GAP_LINES;
+			num = m_hout, den = m_hout + gapFP;
 			ReduceDim(num, den);
 			m_arxout *= num;
 			m_aryout *= den;
 
-			h      += MVC_FRAMEPACKING_GAP_LINES;
-			m_hout += MVC_FRAMEPACKING_GAP_LINES;
+			h      += gapFP;
+			m_hout += gapFP;
 		}
 
 		ReduceDim(arx, ary);
@@ -439,8 +441,8 @@ HRESULT CBaseVideoFilter::GetMediaType(int iPosition, CMediaType* pmt)
 				vih->rcSource.bottom *= 2;
 				vih->rcTarget.bottom *= 2;
 				if (m_bMVC_Output_FramePacking) {
-					vih->rcSource.bottom += MVC_FRAMEPACKING_GAP_LINES;
-					vih->rcTarget.bottom += MVC_FRAMEPACKING_GAP_LINES;
+					vih->rcSource.bottom += gapFP;
+					vih->rcTarget.bottom += gapFP;
 				}
 			}
 		} else {

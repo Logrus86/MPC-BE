@@ -25,7 +25,8 @@
 #include <dxva2api.h>
 #include "VideoFormats.h"
 
-constexpr int MVC_FRAMEPACKING_GAP_LINES = 45;
+// HDMI 1.4a Frame Packing active space: 45 lines for 1080p, 30 lines for 720p
+inline int MvcFramePackingGap(int eyeHeight) { return eyeHeight / 24; }
 
 enum DECODER_MODE {
 	MODE_NONE = 0,

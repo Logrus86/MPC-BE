@@ -23,9 +23,6 @@
 
 namespace FramePacking3DFullscreen {
 
-static constexpr DWORD kFpWidth  = 1920;
-static constexpr DWORD kFpHeight = 2205;
-
 // Windows reports the NTSC-style rates rounded down: 23 = 23.976 Hz, 59 = 59.94 Hz, ...
 static double ActualRefreshRate(DWORD hz)
 {
@@ -36,7 +33,7 @@ static double ActualRefreshRate(DWORD hz)
 	return hz;
 }
 
-bool FindFpDispMode(const CString& displayName, double fps, dispmode& outDm)
+bool FindFpDispMode(const CString& displayName, double fps, int videoWidth, dispmode& outDm)
 {
 	if (displayName.IsEmpty()) {
 		return false;
@@ -44,13 +41,16 @@ bool FindFpDispMode(const CString& displayName, double fps, dispmode& outDm)
 	if (fps <= 0.0) {
 		fps = 24000.0 / 1001;
 	}
+	const bool b720pVideo = videoWidth > 0 && videoWidth <= 1280;
 
 	DEVMODEW dm = {};
 	dm.dmSize = sizeof(dm);
 	bool bFound = false;
+	bool bBestNative = false;
 	double bestError = 0.0;
 	for (DWORD i = 0; EnumDisplaySettingsW(displayName, i, &dm); ++i) {
-		if (dm.dmPelsWidth != kFpWidth || dm.dmPelsHeight != kFpHeight
+		const bool b720pMode = dm.dmPelsWidth == 1280 && dm.dmPelsHeight == 1470;
+		if (!(b720pMode || (dm.dmPelsWidth == 1920 && dm.dmPelsHeight == 2205))
 				|| dm.dmBitsPerPel != 32 || (dm.dmDisplayFlags & DM_INTERLACED)
 				|| dm.dmDisplayFrequency <= 1) {
 			continue;
@@ -59,10 +59,16 @@ bool FindFpDispMode(const CString& displayName, double fps, dispmode& outDm)
 		const double ratio = ActualRefreshRate(dm.dmDisplayFrequency) / fps;
 		const double multiple = std::max(1.0, std::round(ratio));
 		const double error = std::abs(ratio - multiple) / multiple;
+		const bool bNative = b720pMode == b720pVideo;
 
-		if (!bFound || error < bestError - 1e-4
-				|| (error < bestError + 1e-4 && (int)dm.dmDisplayFrequency > outDm.freq)) {
+		bool bBetter = !bFound || error < bestError - 1e-4;
+		if (!bBetter && error < bestError + 1e-4) {
+			bBetter = bNative != bBestNative ? bNative : (int)dm.dmDisplayFrequency < outDm.freq;
+		}
+
+		if (bBetter) {
 			bFound = true;
+			bBestNative = bNative;
 			bestError = error;
 			outDm.bValid         = true;
 			outDm.size           = CSize(dm.dmPelsWidth, dm.dmPelsHeight);
