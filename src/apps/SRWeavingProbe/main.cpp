@@ -8,6 +8,8 @@
 #include <windows.h>
 #include <assert.h>
 #include <shellscalingapi.h>
+#include <iomanip>
+#include <sstream>
 
 // DX includes.
 #include <d3d9.h>
@@ -94,8 +96,9 @@ public:
 #endif
 
 // Global Variables.
-const char*               g_windowTitle                    = "LeiaSR Weaving Example (D3D9)";   // Title of the window
-const char*               g_windowClass                    = g_windowTitle;                     // Class name for the window
+const char*               g_windowTitle                    = "LeiaSR DX9 weaving probe";        // Title of the window
+const char*               g_windowClass                    = "SRWeavingProbe";                  // Class name for the window
+const char*               g_childWindowClass               = "SRWeavingProbeChild";             // Class name for the child window (-child)
 SR::SRContext*            g_srContext                      = nullptr;                           // SR context
 vec3f                     g_defaultViewPosition            = vec3f(0.0f);                       // Default view position
 bool                      g_useDefaultViewPosition         = false;                             // Whether to use the default view position (applies to spinning 3D cube mode only).
@@ -136,6 +139,15 @@ eDemoMode      g_demoMode                 = eDemoMode::StereoImage;       // Dem
 eColorSpace    g_colorSpace               = eColorSpace::sRGBHardware;    // Default to using sRGB with hardware conversions
 eTargetDisplay g_targetDisplay            = eTargetDisplay::Auto;         // Start on SR display
 bool           g_useDeprecatedFramebuffer = false;                        // Use the weaver-provided view texture with the deprecated weaver
+
+// Probe options: the weaver used the way the MPC-BE EVR-CP renderer would use it.
+bool           g_useD3D9Ex                = false;                        // -ex: IDirect3DDevice9Ex with a FlipEx swap chain (EVR-CP "FlipEx" present mode)
+bool           g_presentCopy              = false;                        // -copy: Copy swap chain with a back buffer larger than the window (EVR-CP "Copy" mode, its default)
+bool           g_childWindow              = false;                        // -child: render into a child window, as EVR-CP renders into the video window
+bool           g_insetViewport            = false;                        // V key: weave a part of the window only, like a video rectangle
+HWND           g_hRenderWnd               = NULL;                         // Window the device presents to and the weaver is bound to
+char           g_modeText[128]            = "";                           // Probe mode for the window title
+const RECT     g_childMargins             = { 40, 40, 40, 120 };          // Margins around the child window: uneven so that a wrong offset shows
 
 // Global DX Variables.
 D3DFORMAT                    g_backBufferFormat        = D3DFMT_X8R8G8B8; // Format of swapchain buffers
@@ -288,6 +300,54 @@ bool GetNonPrimaryDisplayTopLeftCoordinate(int& x, int& y)
     x = 0;
     y = 0;
     return false;
+}
+
+// The largest monitor size, as GetMaxResolution() gives EVR-CP for its Copy back buffer.
+void GetMaxMonitorSize(UINT& width, UINT& height)
+{
+    std::vector<MONITORINFOEX> mInfo;
+    EnumDisplayMonitors(NULL, NULL, GetDefaultWindowStartPos_MonitorEnumProc, reinterpret_cast<LPARAM>(&mInfo));
+    for (const MONITORINFOEX& mi : mInfo)
+    {
+        const UINT w = mi.rcMonitor.right - mi.rcMonitor.left;
+        const UINT h = mi.rcMonitor.bottom - mi.rcMonitor.top;
+        if (w > width)
+            width = w;
+        if (h > height)
+            height = h;
+    }
+}
+
+// Child window rectangle inside the main window client area (-child).
+void GetChildWindowRect(int parentWidth, int parentHeight, RECT& rect)
+{
+    rect.left   = g_childMargins.left;
+    rect.top    = g_childMargins.top;
+    rect.right  = parentWidth - g_childMargins.right;
+    rect.bottom = parentHeight - g_childMargins.bottom;
+    if (rect.right < rect.left + 16)
+        rect.right = rect.left + 16;
+    if (rect.bottom < rect.top + 16)
+        rect.bottom = rect.top + 16;
+}
+
+LRESULT CALLBACK ChildWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    switch (message)
+    {
+    case WM_ERASEBKGND:
+        return 1; // The device draws all of it.
+
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        if (BeginPaint(hWnd, &ps))
+            EndPaint(hWnd, &ps);
+        return 0;
+    }
+    }
+
+    return DefWindowProc(hWnd, message, wParam, lParam);
 }
 
 HWND CreateGraphicsWindow(HINSTANCE hInstance, int& monitorTopLeftX, int& monitorTopLeftY)
@@ -542,9 +602,13 @@ bool ResizeBuffers(int width, int height)
         g_device->SetRenderTarget(0, NULL);
         g_device->SetDepthStencilSurface(NULL);
 
-        // Update backbuffer size.
-        g_presentParameters.BackBufferWidth  = width;
-        g_presentParameters.BackBufferHeight = height;
+        // Update backbuffer size. In the Copy mode it is larger than the window, like in EVR-CP.
+        UINT backBufferWidth  = width;
+        UINT backBufferHeight = height;
+        if (g_presentCopy)
+            GetMaxMonitorSize(backBufferWidth, backBufferHeight);
+        g_presentParameters.BackBufferWidth  = backBufferWidth;
+        g_presentParameters.BackBufferHeight = backBufferHeight;
         
         // Reset device.
         HRESULT hr = g_device->Reset(&g_presentParameters);
@@ -575,17 +639,11 @@ HRESULT InitializeD3D9()
 
     // Get window size.
     RECT rc;
-    GetClientRect(g_hWnd, &rc);
+    GetClientRect(g_hRenderWnd, &rc);
     const UINT width  = rc.right  - rc.left;
     const UINT height = rc.bottom - rc.top;
-
-    // Create device.
-    IDirect3D9* d3d9 = Direct3DCreate9(DIRECT3D_VERSION);
-    if (d3d9 == nullptr)
-    {
-        OnError("Could not create Direct3D9.");
-        return hr;
-    }
+    g_windowWidth  = width;
+    g_windowHeight = height;
 
     //const DirectX::XMINT2 windowSize = window.GetSize();
     g_presentParameters.AutoDepthStencilFormat     = D3DFMT_UNKNOWN;
@@ -596,30 +654,83 @@ HRESULT InitializeD3D9()
     g_presentParameters.EnableAutoDepthStencil     = FALSE;
     g_presentParameters.Flags                      = 0;
     g_presentParameters.FullScreen_RefreshRateInHz = D3DPRESENT_RATE_DEFAULT;
-    g_presentParameters.hDeviceWindow              = g_hWnd;
+    g_presentParameters.hDeviceWindow              = g_hRenderWnd;
     g_presentParameters.MultiSampleQuality         = 0;
     g_presentParameters.MultiSampleType            = D3DMULTISAMPLE_NONE;
     g_presentParameters.PresentationInterval       = D3DPRESENT_INTERVAL_DEFAULT;
     g_presentParameters.SwapEffect                 = D3DSWAPEFFECT_FLIP;
     g_presentParameters.Windowed                   = true;
 
-    hr = d3d9->CreateDevice
-    (
-        D3DADAPTER_DEFAULT,
-        D3DDEVTYPE_HAL,
-        g_hWnd,
-        D3DCREATE_MIXED_VERTEXPROCESSING,
-        &g_presentParameters,
-        &g_device
-    );
+    if (g_presentCopy)
+    {
+        g_presentParameters.SwapEffect      = D3DSWAPEFFECT_COPY;
+        g_presentParameters.BackBufferCount = 1;
+    }
 
-    d3d9->Release();
+    if (g_useD3D9Ex)
+    {
+        // The device and swap chain of EVR-CP in a window (DX9AllocatorPresenter.cpp).
+        IDirect3D9Ex* d3d9ex = nullptr;
+        hr = Direct3DCreate9Ex(D3D_SDK_VERSION, &d3d9ex);
+        if (FAILED(hr))
+        {
+            OnError("Could not create Direct3D9Ex.");
+            return hr;
+        }
+
+        if (!g_presentCopy)
+        {
+            g_presentParameters.SwapEffect      = D3DSWAPEFFECT_FLIPEX;
+            g_presentParameters.BackBufferCount = 3;
+        }
+        g_presentParameters.Flags                = D3DPRESENTFLAG_VIDEO;
+        g_presentParameters.PresentationInterval = D3DPRESENT_INTERVAL_ONE;
+
+        IDirect3DDevice9Ex* deviceEx = nullptr;
+        hr = d3d9ex->CreateDeviceEx
+        (
+            D3DADAPTER_DEFAULT,
+            D3DDEVTYPE_HAL,
+            g_hRenderWnd,
+            D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_FPU_PRESERVE | D3DCREATE_MULTITHREADED | D3DCREATE_ENABLE_PRESENTSTATS,
+            &g_presentParameters,
+            nullptr,
+            &deviceEx
+        );
+        g_device = deviceEx;
+
+        d3d9ex->Release();
+    }
+    else
+    {
+        // Create device.
+        IDirect3D9* d3d9 = Direct3DCreate9(DIRECT3D_VERSION);
+        if (d3d9 == nullptr)
+        {
+            OnError("Could not create Direct3D9.");
+            return hr;
+        }
+
+        hr = d3d9->CreateDevice
+        (
+            D3DADAPTER_DEFAULT,
+            D3DDEVTYPE_HAL,
+            g_hRenderWnd,
+            D3DCREATE_MIXED_VERTEXPROCESSING,
+            &g_presentParameters,
+            &g_device
+        );
+
+        d3d9->Release();
+    }
 
     if (FAILED(hr))
     {
         OnError("Could not find a Direct3D9 device.");
         return hr;
     }
+
+    std::cout << "Device: " << g_modeText << std::endl;
 
     // Update render-target view.
     if (!ResizeBuffers(width, height))
@@ -789,11 +900,11 @@ bool InitializeLeiaSR(double maxTime)
 
     // Create weaver.
 #ifdef USE_DEPRECATED_WEAVER
-    g_srWeaver = new SR::PredictingDX9Weaver(*g_srContext, g_device, g_viewTextureWidth * 2, g_viewTextureHeight, g_hWnd, g_colorSpace == eColorSpace::sRGBHardware, g_colorSpace == eColorSpace::sRGBHardware);
+    g_srWeaver = new SR::PredictingDX9Weaver(*g_srContext, g_device, g_viewTextureWidth * 2, g_viewTextureHeight, g_hRenderWnd, g_colorSpace == eColorSpace::sRGBHardware, g_colorSpace == eColorSpace::sRGBHardware);
     if (!g_useDeprecatedFramebuffer || (g_demoMode == eDemoMode::StereoImage))
         g_srWeaver->setInputFrameBuffer(g_viewTexture);
 #else
-    WeaverErrorCode createWeaverResult = SR::CreateDX9Weaver(g_srContext, g_device, g_hWnd, &g_srWeaver);
+    WeaverErrorCode createWeaverResult = SR::CreateDX9Weaver(g_srContext, g_device, g_hRenderWnd, &g_srWeaver);
     if (createWeaverResult != WeaverErrorCode::WeaverSuccess)
     {
         OnError("Failed to create weaver");
@@ -1192,8 +1303,8 @@ void UpdateWindowTitle(HWND hWnd, double curTime)
     {
         const double fps = frameCount / (curTime - prevTime);
 
-        char newWindowTitle[128];
-        sprintf(newWindowTitle, "%s (%.1f FPS)", g_windowTitle, fps);
+        char newWindowTitle[256];
+        sprintf(newWindowTitle, "%s [%s%s] (%.1f FPS)", g_windowTitle, g_modeText, g_insetViewport ? ", part of the window" : "", fps);
         SetWindowText(hWnd, newWindowTitle);
 
         prevTime = curTime;
@@ -1320,19 +1431,28 @@ void Render()
         //! [Drawing Scene]
     }
 
-    // Set viewport to cover entire window.
+    // Set render-target to swapchain buffer view.
+    g_device->SetRenderTarget(0, g_renderTargetSurface);
+    g_device->SetDepthStencilSurface(nullptr);
+
+    // Set viewport to cover entire window, or a part of it like a video rectangle (V key).
+    // Only after SetRenderTarget(): it resets the viewport to the whole back buffer.
     D3DVIEWPORT9 viewport = {};
     viewport.X      = 0;
     viewport.Y      = 0;
     viewport.Width  = g_windowWidth;
     viewport.Height = g_windowHeight;
+    if (g_insetViewport)
+    {
+        // Uneven margins so that a wrong offset shows.
+        viewport.X      = g_windowWidth / 6;
+        viewport.Y      = g_windowHeight / 8;
+        viewport.Width  = g_windowWidth / 2;
+        viewport.Height = g_windowHeight / 2;
+    }
     viewport.MinZ   = 0.0f;
     viewport.MaxZ   = 1.0f;
     g_device->SetViewport(&viewport);
-
-    // Set render-target to swapchain buffer view.
-    g_device->SetRenderTarget(0, g_renderTargetSurface);
-    g_device->SetDepthStencilSurface(nullptr);
 
     // Disable depth buffer.
     g_device->SetRenderState(D3DRS_ZENABLE, FALSE);
@@ -1351,7 +1471,9 @@ void Render()
     g_device->EndScene();
 
     // Display. Handle lost device which may occur when attaching display.
-    HRESULT hr = g_device->Present(NULL, NULL, NULL, NULL);
+    // In the Copy mode only the top-left part of the back buffer matching the window is shown, like in EVR-CP.
+    const RECT windowRect = { 0, 0, g_windowWidth, g_windowHeight };
+    HRESULT hr = g_presentCopy ? g_device->Present(&windowRect, &windowRect, NULL, NULL) : g_device->Present(NULL, NULL, NULL, NULL);
     if (hr == D3DERR_DEVICELOST)
         ResizeBuffers(g_windowWidth, g_windowHeight);
 
@@ -1411,6 +1533,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                     g_useDefaultViewPosition = false;
                 return 0;
             }
+
+            // Weave a part of the window only, like a video rectangle.
+            case 'V':
+                g_insetViewport = !g_insetViewport;
+                std::cout << "Part of the window: " << (g_insetViewport ? "on" : "off") << std::endl;
+                return 0;
         }
         break;
 
@@ -1428,18 +1556,30 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
     // Keep track of window size. Assumption: rendering is not in  a separate thread (needs mutex)
     case WM_SIZE:
-        if (wParam != SIZE_MINIMIZED &&
-            (
-                g_windowWidth != LOWORD(lParam) ||
-                g_windowHeight != HIWORD(lParam) 
-            ) ) 
+        if (wParam != SIZE_MINIMIZED)
         {
-            g_windowWidth = LOWORD(lParam);
-            g_windowHeight = HIWORD(lParam);
-            if (!ResizeBuffers(g_windowWidth, g_windowHeight))
+            int width  = LOWORD(lParam);
+            int height = HIWORD(lParam);
+
+            // The child window takes the client area minus the margins, and the device renders into it.
+            if (g_childWindow && (g_hRenderWnd != NULL) && (g_hRenderWnd != hWnd))
             {
-                OnError("Failed resize buffers");
-                exit(9);
+                RECT childRect = {};
+                GetChildWindowRect(width, height, childRect);
+                width  = childRect.right - childRect.left;
+                height = childRect.bottom - childRect.top;
+                SetWindowPos(g_hRenderWnd, NULL, childRect.left, childRect.top, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+
+            if ((g_windowWidth != width) || (g_windowHeight != height))
+            {
+                g_windowWidth = width;
+                g_windowHeight = height;
+                if (!ResizeBuffers(g_windowWidth, g_windowHeight))
+                {
+                    OnError("Failed resize buffers");
+                    exit(9);
+                }
             }
         }
         break;
@@ -1475,6 +1615,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         return 0; // return value seems not to matter. Microsoft uses 0 in the examples.
 
     case WM_ERASEBKGND:
+        // The margins around the child window are the main window background.
+        if (g_childWindow)
+            break;
         // We fully draw the entire surface already, no need to erase the background. It also prevents showing a white backround when we dont render fast enough.
         return 1; // Message handled
     }
@@ -1615,35 +1758,33 @@ void MaintainFullscreenWindowOnSRDisplay(double period)
 
 int APIENTRY WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ LPSTR lpCmdLine, _In_ int nCmdShow)
 {
-    // Get path for stereo image file from command-line if available.
+    // Options and the stereo image filename from the command line.
     bool needToCreateConsoleWindow = false;
     if (lpCmdLine != nullptr)
     {
-        const char* consoleToken = "-console";
-
-        if (strlen(lpCmdLine) > 0)
+        std::istringstream args(lpCmdLine);
+        std::string arg;
+        while (args >> std::quoted(arg))
         {
-            // Get lowercase command-line.
-            _strlwr(lpCmdLine);
-            std::string cmdLine = lpCmdLine;
+            std::string option = arg;
+            _strlwr(&option[0]);
 
-            // Find and strip console token if it's present.                        
-            size_t consoleTokenOffset = cmdLine.find(consoleToken);
-            if (consoleTokenOffset != std::string::npos)
-            {
-                cmdLine = cmdLine.erase(consoleTokenOffset, strlen(consoleToken));
+            if (option == "-console")
                 needToCreateConsoleWindow = true;
-            }
-
-            // Trim whitespaces.
-            cmdLine.erase(cmdLine.begin(), std::find_if_not(cmdLine.begin(), cmdLine.end(), [](char c) { return std::isspace(c); }));
-            cmdLine.erase(std::find_if_not(cmdLine.rbegin(), cmdLine.rend(), [](char c) { return std::isspace(c); }).base(), cmdLine.end());
-
-            // If there's anything else on the cmdline, it's the stereo image filename.
-            if (cmdLine.length() > 0)
-                strcpy(g_stereoImageFile, cmdLine.c_str());
+            else if (option == "-windowed")
+                g_fullscreen = false;
+            else if (option == "-ex")
+                g_useD3D9Ex = true;
+            else if (option == "-copy")
+                g_presentCopy = true;
+            else if (option == "-child")
+                g_childWindow = true;
+            else if (!arg.empty())
+                strncpy_s(g_stereoImageFile, arg.c_str(), _TRUNCATE); // Anything else is the stereo image filename.
         }
     }
+
+    sprintf(g_modeText, "%s, %s%s", g_useD3D9Ex ? "D3D9Ex" : "D3D9", g_presentCopy ? "Copy" : (g_useD3D9Ex ? "FlipEx" : "Flip"), g_childWindow ? ", child window" : "");
 
     // Always create console window for debug builds.
 #ifdef _DEBUG
@@ -1691,6 +1832,19 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance,
         return 2;
     }
 
+    // Register child window class (-child).
+    WNDCLASSEX wcexChild = wcex;
+    wcexChild.lpfnWndProc   = ChildWndProc;
+    wcexChild.hIcon         = NULL;
+    wcexChild.hIconSm       = NULL;
+    wcexChild.hbrBackground = NULL;
+    wcexChild.lpszClassName = g_childWindowClass;
+    if (0 == RegisterClassEx(&wcexChild))
+    {
+        OnError("Failed to register child window class");
+        return 2;
+    }
+
     // Create window.
     int monitorTopLeftX = 0;
     int monitorTopLeftY = 0;
@@ -1699,6 +1853,39 @@ int APIENTRY WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance,
     {
         OnError("Failed to create window");
         return 3;
+    }
+
+    // The device presents to this window and the weaver is bound to it.
+    g_hRenderWnd = g_hWnd;
+    if (g_childWindow)
+    {
+        RECT clientRect = {};
+        GetClientRect(g_hWnd, &clientRect);
+        RECT childRect = {};
+        GetChildWindowRect(clientRect.right, clientRect.bottom, childRect);
+
+        // The same styles as the EVR-CP window.
+        g_hRenderWnd = CreateWindowEx
+        (
+            0,
+            g_childWindowClass,
+            NULL,
+            WS_CHILD | WS_VISIBLE | WS_DISABLED | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
+            childRect.left,
+            childRect.top,
+            childRect.right - childRect.left,
+            childRect.bottom - childRect.top,
+            g_hWnd,
+            NULL,
+            hInstance,
+            NULL
+        );
+
+        if (g_hRenderWnd == NULL)
+        {
+            OnError("Failed to create child window");
+            return 3;
+        }
     }
 
     // Get DC.
