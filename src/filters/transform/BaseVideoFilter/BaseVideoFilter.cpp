@@ -440,8 +440,11 @@ HRESULT CBaseVideoFilter::GetMediaType(int iPosition, CMediaType* pmt)
 			if (m_bMVC_Output_TopBottom || m_bMVC_Output_FramePacking) {
 				vih->rcSource.bottom *= 2;
 				vih->rcTarget.bottom *= 2;
-				if (m_bMVC_Output_FramePacking) {
+				// an empty rectangle means the whole frame
+				if (m_bMVC_Output_FramePacking && !IsRectEmpty(&vih->rcSource)) {
 					vih->rcSource.bottom += gapFP;
+				}
+				if (m_bMVC_Output_FramePacking && !IsRectEmpty(&vih->rcTarget)) {
 					vih->rcTarget.bottom += gapFP;
 				}
 			}
