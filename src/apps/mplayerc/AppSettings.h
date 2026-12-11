@@ -141,6 +141,7 @@ enum : int {
 	STEREO3D_HALFOVERUNDER,
 	STEREO3D_OVERUNDER,
 	STEREO3D_FRAMEPACKING,
+	STEREO3D_WEAVING,
 };
 
 // Enumeration for MCE remote control (careful : add 0x010000 for all keys!)
@@ -853,6 +854,7 @@ public:
 	HWND			hMasterWnd;
 
 	bool			ExclusiveFSAllowed() const;
+	bool			IsSRWeavingAvailable() const;
 	CString			SelectedAudioRenderer() const;
 
 	// list of temporary files

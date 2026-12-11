@@ -329,8 +329,8 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND_RANGE(ID_ASPECTRATIO_START, ID_ASPECTRATIO_END, OnViewAspectRatio)
 	ON_UPDATE_COMMAND_UI_RANGE(ID_ASPECTRATIO_START, ID_ASPECTRATIO_END, OnUpdateViewAspectRatio)
 	ON_COMMAND(ID_ASPECTRATIO_NEXT, OnViewAspectRatioNext)
-	ON_COMMAND_RANGE(ID_STEREO3D_AUTO, ID_STEREO3D_FRAMEPACKING, OnViewStereo3DMode)
-	ON_UPDATE_COMMAND_UI_RANGE(ID_STEREO3D_AUTO, ID_STEREO3D_FRAMEPACKING, OnUpdateViewStereo3DMode)
+	ON_COMMAND_RANGE(ID_STEREO3D_AUTO, ID_STEREO3D_WEAVING, OnViewStereo3DMode)
+	ON_UPDATE_COMMAND_UI_RANGE(ID_STEREO3D_AUTO, ID_STEREO3D_WEAVING, OnUpdateViewStereo3DMode)
 	ON_UPDATE_COMMAND_UI(ID_STEREO3D_SWAP_LEFTRIGHT, OnUpdateViewSwapLeftRight)
 	ON_COMMAND(ID_STEREO3D_SWAP_LEFTRIGHT, OnViewSwapLeftRight)
 	ON_COMMAND_RANGE(ID_ONTOP_NEVER, ID_ONTOP_WHILEPLAYINGVIDEO, OnViewOntop)
@@ -3064,6 +3064,12 @@ void CMainFrame::OnTimer(UINT_PTR nIDEvent)
 			}
 		}
 		break;
+		case TIMER_WEAVE_REPAINT:
+			// repaints when the playback is not running
+			if (m_eMediaLoadState == MLS_LOADED) {
+				RepaintVideo();
+			}
+			break;
 	}
 
 	__super::OnTimer(nIDEvent);
@@ -4598,12 +4604,7 @@ void CMainFrame::OnFilePostOpenMedia(std::unique_ptr<OpenMediaData>& pOMD)
 		pEFC->Flt_GetInt("decode_mode_mvc", &bMvcActive);
 	}
 
-	if (s.iStereo3DMode == STEREO3D_ROWINTERLEAVED || s.iStereo3DMode == STEREO3D_ROWINTERLEAVED_2X
-			|| (s.iStereo3DMode == STEREO3D_AUTO && bMvcActive && !m_pBFmadVR)) {
-		rs.Stereo3DSets.iTransform = STEREO3D_HalfOverUnder_to_Interlace;
-	} else {
-		rs.Stereo3DSets.iTransform = STEREO3D_AsIs;
-	}
+	rs.Stereo3DSets.iTransform = GetStereo3DTransform(!!bMvcActive);
 	rs.Stereo3DSets.bSwapLR = s.bStereo3DSwapLR;
 	ApplyStereo3DSettings(!!bMvcActive);
 
@@ -4927,6 +4928,9 @@ void CMainFrame::OnFilePostCloseMedia()
 		// deferred: a file opened right after this may need Frame Packing again
 		SetTimer(TIMER_FRAMEPACKING_RESTORE, 100, nullptr);
 	}
+
+	m_iWeaveLayout = SUBPIC_STEREO_NONE;
+	KillTimer(TIMER_WEAVE_REPAINT);
 
 	if (IsD3DFullScreenMode()) {
 		DestroyD3DWindow();
@@ -8140,6 +8144,9 @@ void CMainFrame::OnUpdateViewStereo3DMode(CCmdUI* pCmdUI)
 {
 	bool bCheck = AfxGetAppSettings().iStereo3DMode == (pCmdUI->m_nID - ID_STEREO3D_AUTO);
 	SetMenuRadioCheck(pCmdUI, bCheck);
+	if (pCmdUI->m_nID == ID_STEREO3D_WEAVING) {
+		pCmdUI->Enable(AfxGetAppSettings().IsSRWeavingAvailable());
+	}
 }
 
 void CMainFrame::OnViewStereo3DMode(UINT nID)
@@ -8151,9 +8158,12 @@ void CMainFrame::OnViewStereo3DMode(UINT nID)
 	if (iStereo3DMode == STEREO3D_FRAMEPACKING && !CheckFramePackingModes()) {
 		return;
 	}
+	if (iStereo3DMode == STEREO3D_WEAVING && !s.IsSRWeavingAvailable()) {
+		return;
+	}
 
 	s.iStereo3DMode = iStereo3DMode;
-	ASSERT(s.iStereo3DMode >= STEREO3D_AUTO && s.iStereo3DMode <= STEREO3D_FRAMEPACKING);
+	ASSERT(s.iStereo3DMode >= STEREO3D_AUTO && s.iStereo3DMode <= STEREO3D_WEAVING);
 
 	BOOL bMvcActive = FALSE;
 	if (CComQIPtr<IExFilterConfig> pEFC = FindFilter(__uuidof(CMPCVideoDecFilter), m_pGB)) {
@@ -8165,6 +8175,7 @@ void CMainFrame::OnViewStereo3DMode(UINT nID)
 		case STEREO3D_HALFOVERUNDER:     iMvcOutputMode = MVC_OUTPUT_HalfTopBottom; break;
 		case STEREO3D_OVERUNDER:         iMvcOutputMode = MVC_OUTPUT_TopBottom;     break;
 		case STEREO3D_FRAMEPACKING:      iMvcOutputMode = MVC_OUTPUT_FramePacking;  break;
+		case STEREO3D_WEAVING:           iMvcOutputMode = MVC_OUTPUT_TopBottom;     break;
 		}
 		const int mvc_mode_value = (iMvcOutputMode << 16) | (s.bStereo3DSwapLR ? 1 : 0);
 
@@ -8172,12 +8183,7 @@ void CMainFrame::OnViewStereo3DMode(UINT nID)
 		pEFC->Flt_GetInt("decode_mode_mvc", &bMvcActive);
 	}
 
-	if (s.iStereo3DMode == STEREO3D_ROWINTERLEAVED || s.iStereo3DMode == STEREO3D_ROWINTERLEAVED_2X
-			|| (s.iStereo3DMode == STEREO3D_AUTO && bMvcActive && !m_pBFmadVR)) {
-		rs.Stereo3DSets.iTransform = STEREO3D_HalfOverUnder_to_Interlace;
-	} else {
-		rs.Stereo3DSets.iTransform = STEREO3D_AsIs;
-	}
+	rs.Stereo3DSets.iTransform = GetStereo3DTransform(!!bMvcActive);
 	rs.Stereo3DSets.bSwapLR = s.bStereo3DSwapLR;
 	ApplyStereo3DSettings(!!bMvcActive);
 
@@ -8187,6 +8193,8 @@ void CMainFrame::OnViewStereo3DMode(UINT nID)
 		RestoreFramePackingDispMode(true);
 	}
 
+	// a woven picture shows one view of the frame
+	MoveVideoWindow();
 	RepaintVideo();
 }
 
@@ -8213,6 +8221,7 @@ void CMainFrame::OnViewSwapLeftRight()
 			case STEREO3D_HALFOVERUNDER:     iMvcOutputMode = MVC_OUTPUT_HalfTopBottom; break;
 			case STEREO3D_OVERUNDER:         iMvcOutputMode = MVC_OUTPUT_TopBottom;     break;
 			case STEREO3D_FRAMEPACKING:      iMvcOutputMode = MVC_OUTPUT_FramePacking;  break;
+			case STEREO3D_WEAVING:           iMvcOutputMode = s.IsSRWeavingAvailable() ? MVC_OUTPUT_TopBottom : MVC_OUTPUT_Mono; break;
 			}
 			const int mvc_mode_value = (iMvcOutputMode << 16) | (s.bStereo3DSwapLR ? 1 : 0);
 
@@ -9224,9 +9233,10 @@ void CMainFrame::OnUpdateSubtitlesForcedOnly(CCmdUI* pCmdUI)
 void CMainFrame::OnStereoSubtitles(UINT nID)
 {
 	auto& rs = GetRenderersSettings();
+	const auto& s = AfxGetAppSettings();
 
-	// Frame Packing video sets the layout itself
-	if (IsFramePackingActive()) {
+	// Frame Packing and woven MVC video set the layout themselves
+	if (IsFramePackingActive() || (s.iStereo3DMode == STEREO3D_WEAVING && s.IsSRWeavingAvailable() && IsMvcDecodingActive())) {
 		return;
 	}
 
@@ -9248,7 +9258,11 @@ void CMainFrame::OnStereoSubtitles(UINT nID)
 	}
 
 	if (m_pCAP) {
-		ApplyStereo3DSettings(IsMvcDecodingActive());
+		// a woven file that is not MVC has the layout of the subtitles
+		const bool bMvcActive = IsMvcDecodingActive();
+		rs.Stereo3DSets.iTransform = GetStereo3DTransform(bMvcActive);
+		ApplyStereo3DSettings(bMvcActive);
+		MoveVideoWindow();
 		m_pCAP->Invalidate();
 		RepaintVideo();
 	}
@@ -9258,8 +9272,9 @@ void CMainFrame::OnStereoSubtitles(UINT nID)
 
 void CMainFrame::OnUpdateStereoSubtitles(CCmdUI* pCmdUI)
 {
+	const auto& s = AfxGetAppSettings();
 	const bool bMvcActive = IsMvcDecodingActive();
-	pCmdUI->Enable(!(AfxGetAppSettings().iStereo3DMode == STEREO3D_FRAMEPACKING && bMvcActive));
+	pCmdUI->Enable(!(bMvcActive && (s.iStereo3DMode == STEREO3D_FRAMEPACKING || (s.iStereo3DMode == STEREO3D_WEAVING && s.IsSRWeavingAvailable()))));
 	SetMenuRadioCheck(pCmdUI, GetSubtitleStereoMode(bMvcActive) == (int)(pCmdUI->m_nID - ID_SUBTITLES_STEREO_DONTUSE));
 }
 
@@ -11066,6 +11081,19 @@ CSize CMainFrame::GetVideoSize()
 		}
 	}
 
+	// a woven picture shows one view: full-size views fill the frame together,
+	// half-size views fill half of it each and keep the aspect ratio of the frame
+	if (m_iWeaveLayout != SUBPIC_STEREO_NONE) {
+		const double frameAR = (arxy.cx > 0 && arxy.cy > 0) ? (double)arxy.cx / arxy.cy : (double)wh.cx / wh.cy;
+		if (m_iWeaveLayout == SUBPIC_STEREO_TOPANDBOTTOM && frameAR < 1.3) {
+			wh.cy /= 2;
+			arxy.cx *= 2;
+		} else if (m_iWeaveLayout == SUBPIC_STEREO_SIDEBYSIDE && frameAR > 2.6) {
+			wh.cx /= 2;
+			arxy.cy *= 2;
+		}
+	}
+
 	CSize& ar = s.sizeAspectRatio;
 	if (ar.cx && ar.cy) {
 		arxy = ar;
@@ -11545,6 +11573,9 @@ int CMainFrame::GetSubtitleStereoMode(bool bMvcActive)
 	if (s.iStereo3DMode == STEREO3D_FRAMEPACKING && bMvcActive) {
 		return SUBPIC_STEREO_FRAMEPACKING;
 	}
+	if (s.iStereo3DMode == STEREO3D_WEAVING && bMvcActive && s.IsSRWeavingAvailable()) {
+		return SUBPIC_STEREO_TOPANDBOTTOM;
+	}
 	// may be saved by an older build, where Frame Packing could be chosen in the menu
 	if (s.m_VRSettings.Stereo3DSets.iMode == SUBPIC_STEREO_FRAMEPACKING) {
 		return SUBPIC_STEREO_NONE;
@@ -11552,12 +11583,41 @@ int CMainFrame::GetSubtitleStereoMode(bool bMvcActive)
 	return s.m_VRSettings.Stereo3DSets.iMode;
 }
 
+int CMainFrame::GetStereo3DTransform(bool bMvcActive)
+{
+	const CAppSettings& s = AfxGetAppSettings();
+	if (s.iStereo3DMode == STEREO3D_ROWINTERLEAVED || s.iStereo3DMode == STEREO3D_ROWINTERLEAVED_2X
+			|| (s.iStereo3DMode == STEREO3D_AUTO && bMvcActive && !m_pBFmadVR)) {
+		return STEREO3D_HalfOverUnder_to_Interlace;
+	}
+	if (s.iStereo3DMode == STEREO3D_WEAVING && s.IsSRWeavingAvailable()) {
+		// MVC comes from the decoder one view above the other, other files have the layout of the subtitles
+		const int layout = GetSubtitleStereoMode(bMvcActive);
+		if (layout == SUBPIC_STEREO_TOPANDBOTTOM || layout == SUBPIC_STEREO_SIDEBYSIDE) {
+			return STEREO3D_Weave;
+		}
+	}
+	return STEREO3D_AsIs;
+}
+
 void CMainFrame::ApplyStereo3DSettings(bool bMvcActive)
 {
+	m_iWeaveLayout = SUBPIC_STEREO_NONE;
 	if (m_pCAP) {
 		Stereo3DSettings stereo3DSets = AfxGetAppSettings().m_VRSettings.Stereo3DSets;
 		stereo3DSets.iMode = GetSubtitleStereoMode(bMvcActive);
 		m_pCAP->SetStereo3DSettings(&stereo3DSets);
+
+		if (stereo3DSets.iTransform == STEREO3D_Weave) {
+			m_iWeaveLayout = stereo3DSets.iMode;
+		}
+	}
+
+	// weaving follows the viewer's eyes, so a still picture is woven again and again
+	if (m_iWeaveLayout != SUBPIC_STEREO_NONE) {
+		SetTimer(TIMER_WEAVE_REPAINT, 16, nullptr);
+	} else {
+		KillTimer(TIMER_WEAVE_REPAINT);
 	}
 }
 

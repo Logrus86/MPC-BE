@@ -122,6 +122,7 @@ public:
 				case STEREO3D_HALFOVERUNDER:     iMvcOutputMode = MVC_OUTPUT_HalfTopBottom; break;
 				case STEREO3D_OVERUNDER:         iMvcOutputMode = MVC_OUTPUT_TopBottom;     break;
 				case STEREO3D_FRAMEPACKING:      iMvcOutputMode = MVC_OUTPUT_FramePacking;  break;
+				case STEREO3D_WEAVING:           iMvcOutputMode = s.IsSRWeavingAvailable() ? MVC_OUTPUT_TopBottom : MVC_OUTPUT_Mono; break;
 			}
 			const int mvc_mode_value = (iMvcOutputMode << 16) | (s.bStereo3DSwapLR ? 1 : 0);
 

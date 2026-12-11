@@ -32,6 +32,7 @@
 #include "filters/switcher/AudioSwitcher/IAudioSwitcherFilter.h"
 #include "AppSettings.h"
 #include "FramePacking3DFullscreen.h"
+#include "ISRWeaver.h"
 #include "DSUtil/HTTPAsync.h"
 
 #include "PPageExternalFilters.h"
@@ -432,6 +433,18 @@ bool CAppSettings::ExclusiveFSAllowed() const
 	}
 
 	return false;
+}
+
+bool CAppSettings::IsSRWeavingAvailable() const
+{
+#ifdef _WIN64
+	// the LeiaSR runtime adds its folder to PATH
+	static const bool bInstalled = ::PathFileExistsW(GetProgramDir() + SRWEAVER_DLL_NAME)
+		&& SearchPathW(nullptr, L"SimulatedRealityDirectX.dll", nullptr, 0, nullptr, nullptr) > 0;
+	return bInstalled && m_VRSettings.iVideoRenderer == VIDRNDT_EVR_CP;
+#else
+	return false;
+#endif
 }
 
 CString CAppSettings::SelectedAudioRenderer() const
@@ -1406,7 +1419,7 @@ void CAppSettings::LoadSettings(bool bForce/* = false*/)
 
 	profile.ReadBool(IDS_R_SETTINGS, IDS_RS_SUBSAVEEXTERNALSTYLEFILE, bSubSaveExternalStyleFile);
 
-	profile.ReadInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_MODE, iStereo3DMode, STEREO3D_AUTO, STEREO3D_FRAMEPACKING);
+	profile.ReadInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_MODE, iStereo3DMode, STEREO3D_AUTO, STEREO3D_WEAVING);
 	profile.ReadBool(IDS_R_SETTINGS, IDS_RS_STEREO3D_SWAPLEFTRIGHT, bStereo3DSwapLR);
 	profile.ReadInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_FP_MODES, iStereo3DFPModes, 0, FramePacking3DFullscreen::FP_MODES_ALL);
 

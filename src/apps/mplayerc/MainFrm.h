@@ -396,7 +396,8 @@ public:
 		TIMER_DM_AUTOCHANGING,
 		TIMER_PAUSE,
 		TIMER_MOUSE_LEFT_LONGPRESS_SPEED,
-		TIMER_FRAMEPACKING_RESTORE
+		TIMER_FRAMEPACKING_RESTORE,
+		TIMER_WEAVE_REPAINT
 	};
 
 	void SetColorMenu();
@@ -498,10 +499,13 @@ private:
 		REFERENCE_TIME rtPos   = INVALID_TIME;
 	} m_driverRestart;
 
+	int m_iWeaveLayout = SUBPIC_STEREO_NONE; // the frame layout while the renderer weaves
+
 	bool IsMvcDecodingActive();
 	bool IsFramePackingActive();
 	bool CheckFramePackingModes();
 	int  GetSubtitleStereoMode(bool bMvcActive);
+	int  GetStereo3DTransform(bool bMvcActive);
 	void ApplyStereo3DSettings(bool bMvcActive);
 	void SetDispModeForced(const dispmode& dm, const CString& DisplayName, const BOOL bForceRegistryMode);
 	bool SetFramePackingDispMode(const CString& DisplayName);

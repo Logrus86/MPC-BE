@@ -1751,6 +1751,7 @@ BEGIN
             MENUITEM "上下分割 (縦圧縮)",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "上下分割",                   ID_STEREO3D_OVERUNDER
             MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
+            MENUITEM "Weaving (LeiaSR)",            ID_STEREO3D_WEAVING
             MENUITEM SEPARATOR
             MENUITEM "左右入れ替え",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -1932,6 +1933,7 @@ BEGIN
             MENUITEM "上下分割 (縦圧縮)",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "上下分割",                   ID_STEREO3D_OVERUNDER
             MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
+            MENUITEM "Weaving (LeiaSR)",            ID_STEREO3D_WEAVING
             MENUITEM SEPARATOR
             MENUITEM "左右入れ替え",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -2022,6 +2024,7 @@ BEGIN
                 MENUITEM "上下分割 (縦圧縮)",              ID_STEREO3D_HALFOVERUNDER
                 MENUITEM "上下分割",                   ID_STEREO3D_OVERUNDER
                 MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
+                MENUITEM "Weaving (LeiaSR)",            ID_STEREO3D_WEAVING
                 MENUITEM SEPARATOR
                 MENUITEM "左右入れ替え",             ID_STEREO3D_SWAP_LEFTRIGHT
             END
@@ -2101,6 +2104,7 @@ BEGIN
             MENUITEM "上下分割 (縦圧縮)",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "上下分割",                   ID_STEREO3D_OVERUNDER
             MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
+            MENUITEM "Weaving (LeiaSR)",            ID_STEREO3D_WEAVING
             MENUITEM SEPARATOR
             MENUITEM "左右入れ替え",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
