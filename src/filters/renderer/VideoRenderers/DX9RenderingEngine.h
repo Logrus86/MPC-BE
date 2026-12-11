@@ -31,6 +31,7 @@
 #include <dxvahd.h>
 #endif
 #include "AllocatorPresenterImpl.h"
+#include "SRWeave.h"
 
 namespace DSObjects
 {
@@ -120,7 +121,7 @@ namespace DSObjects
 		void FreeScreenTextures();
 
 		HRESULT RenderVideo(IDirect3DSurface9* pRenderTarget, const CRect& srcRect, const CRect& destRect);
-		HRESULT Stereo3DTransform(IDirect3DSurface9* pRenderTarget, const CRect& destRect);
+		HRESULT Stereo3DTransform(IDirect3DSurface9* pRenderTarget, const CRect& destRect, HWND hWnd);
 
 		HRESULT DrawRect(const D3DCOLOR _Color, const CRect &_Rect);
 		HRESULT AlphaBlt(RECT* pSrc, RECT* pDst, IDirect3DTexture9* pTexture);
@@ -186,6 +187,7 @@ namespace DSObjects
 		// Custom screen space pixel shaders
 		std::list<CExternalPixelShader>	m_pCustomScreenSpacePixelShaders;
 		CComPtr<IDirect3DPixelShader9>	m_pConvertToInterlacePixelShader;
+		CSRWeave						m_SRWeave;
 
 #if DXVA2VP
 		BOOL InitializeDXVA2VP(int width, int height);

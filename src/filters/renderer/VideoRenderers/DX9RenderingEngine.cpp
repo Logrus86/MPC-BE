@@ -172,6 +172,7 @@ void CDX9RenderingEngine::CleanupRenderingEngine()
 
 	m_pPSCorrection.Release();
 	m_pConvertToInterlacePixelShader.Release();
+	m_SRWeave.Release();
 
 	FreeVideoSurfaces();
 }
@@ -507,7 +508,7 @@ HRESULT CDX9RenderingEngine::RenderVideo(IDirect3DSurface9* pRenderTarget, const
 	return hr;
 }
 
-HRESULT CDX9RenderingEngine::Stereo3DTransform(IDirect3DSurface9* pRenderTarget, const CRect& destRect)
+HRESULT CDX9RenderingEngine::Stereo3DTransform(IDirect3DSurface9* pRenderTarget, const CRect& destRect, HWND hWnd)
 {
 	if (destRect.IsRectEmpty() || m_Caps.PixelShaderVersion < D3DPS_VERSION(3, 0)) {
 		return S_OK;
@@ -530,6 +531,8 @@ HRESULT CDX9RenderingEngine::Stereo3DTransform(IDirect3DSurface9* pRenderTarget,
 			hr = TextureCopy(m_pScreenSpaceTextures[m_iScreenTex]);
 			m_pDevice9Ex->SetPixelShader(nullptr);
 		}
+	} else if (m_Stereo3DSets.iTransform == STEREO3D_Weave) {
+		hr = m_SRWeave.Weave(m_pDevice9Ex, hWnd, m_pScreenSpaceTextures[m_iScreenTex], destRect, m_Stereo3DSets.iMode != SUBPIC_STEREO_SIDEBYSIDE, pRenderTarget);
 	}
 
 	return hr;
