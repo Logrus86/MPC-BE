@@ -3064,12 +3064,16 @@ void CMainFrame::OnTimer(UINT_PTR nIDEvent)
 			}
 		}
 		break;
-		case TIMER_WEAVE_REPAINT:
-			// repaints when the playback is not running
-			if (m_eMediaLoadState == MLS_LOADED) {
-				RepaintVideo();
+		case TIMER_WEAVE_REPAINT: {
+			// Only in a steady pause: not while the graph changes its state, e.g. when
+			// EC_STARVATION pauses it until the data arrive (playback over a slow network).
+			OAFilterState fs = State_Stopped;
+			if (m_eMediaLoadState == MLS_LOADED && m_pCAP && !m_bBuffering && !m_bDelaySetOutputRect
+					&& m_pMC->GetState(0, &fs) == S_OK && fs == State_Paused) {
+				m_pCAP->Paint(false);
 			}
-			break;
+		}
+		break;
 	}
 
 	__super::OnTimer(nIDEvent);
