@@ -44,6 +44,9 @@
     <ClCompile Include="stdafx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="SRWeave.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="SyncRenderer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -113,6 +116,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="stdafx.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="SRWeave.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="SyncRenderer.h">

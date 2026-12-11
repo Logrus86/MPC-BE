@@ -809,6 +809,8 @@ HRESULT CDX9AllocatorPresenter::ResetD3D9Device()
 
 	HRESULT hr = E_FAIL;
 
+	m_SRWeave.InvalidateDeviceObjects();
+
 	if (m_bIsFullscreen) {
 		d3ddmEx.Format = m_d3dpp.BackBufferFormat;
 		m_d3dpp.FullScreen_RefreshRateInHz = m_refreshRate = d3ddmEx.RefreshRate;
@@ -823,6 +825,8 @@ HRESULT CDX9AllocatorPresenter::ResetD3D9Device()
 
 		hr = m_pDevice9Ex->ResetEx(&m_d3dpp, nullptr);
 	}
+
+	m_SRWeave.RestoreDeviceObjects();
 
 	DLog(L"    => ResetEx() return : %s", S_OK == hr ? L"S_OK" : GetWindowsErrorMessage(hr, m_hD3D9).GetString());
 
@@ -1318,6 +1322,7 @@ STDMETHODIMP_(bool) CDX9AllocatorPresenter::Paint(bool fAll)
 
 	HRESULT hr = S_OK;
 	const bool bStereo3DTransform = (m_Stereo3DSets.iTransform != STEREO3D_AsIs && !m_bPreviewMode);
+	const bool bWeave = bStereo3DTransform && m_Stereo3DSets.iTransform == STEREO3D_Weave;
 
 	m_pDevice9Ex->BeginScene();
 
@@ -1343,10 +1348,11 @@ STDMETHODIMP_(bool) CDX9AllocatorPresenter::Paint(bool fAll)
 
 	// paint subtitles on the backbuffer
 	if (m_bEnableSubPic) {
-		AlphaBltSubPic(rSrcPri, rDstVid, GetStereoSubtitlesOffset(m_rtNow));
+		// only the video rectangle is woven
+		AlphaBltSubPic(bWeave ? rDstVid : rSrcPri, rDstVid, GetStereoSubtitlesOffset(m_rtNow));
 	}
 
-	if (m_bAlphaBitmapEnable && m_pAlphaBitmapTexture) {
+	if (m_bAlphaBitmapEnable && m_pAlphaBitmapTexture && !bWeave) {
 		const int xOffsetInPixels = 4;
 
 		CRect rcDst(rSrcPri);
@@ -1385,7 +1391,13 @@ STDMETHODIMP_(bool) CDX9AllocatorPresenter::Paint(bool fAll)
 	}
 
 	if (bStereo3DTransform) {
-		Stereo3DTransform(pBackBuffer, rDstVid);
+		Stereo3DTransform(pBackBuffer, rDstVid, m_d3dpp.hDeviceWindow);
+	}
+
+	// the OSD is drawn flat over the woven video
+	if (bWeave && m_bAlphaBitmapEnable && m_pAlphaBitmapTexture) {
+		CRect rcDst(rSrcPri);
+		AlphaBlt(rSrcPri, rcDst, m_pAlphaBitmapTexture);
 	}
 
 	if (m_ExtraSets.iDisplayStats) {

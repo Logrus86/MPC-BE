@@ -46,6 +46,7 @@ constexpr int FRAMEPACKING_GAP_LINES   = 45;
 enum {
 	STEREO3D_AsIs = 0,
 	STEREO3D_HalfOverUnder_to_Interlace,
+	STEREO3D_Weave, // LeiaSR displays, the frame layout is Stereo3DSettings::iMode
 };
 
 enum :int {
