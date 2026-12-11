@@ -1,0 +1,78 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{6B0E3D52-9C1F-4E37-A8B4-2F51C7D90E63}</ProjectGuid>
+    <RootNamespace>MPCBESRWeaver</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectName>MPCBESRWeaver</ProjectName>
+    <SolutionDir Condition="'$(SolutionDir)'==''">$(MSBuildThisFileDirectory)..\..\..\</SolutionDir>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <Import Project="$(SolutionDir)src\platform.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <UseOfMfc>false</UseOfMfc>
+    <UseOfAtl>false</UseOfAtl>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros">
+    <!-- the SDK is not in the repository: LEIASR_SDKROOT (the SDK convention) or the SDK folder next to the repository -->
+    <LeiaSRSdkDir Condition="'$(LeiaSRSdkDir)'=='' and '$(LEIASR_SDKROOT)'!=''">$(LEIASR_SDKROOT)</LeiaSRSdkDir>
+    <LeiaSRSdkDir Condition="'$(LeiaSRSdkDir)'==''">$(SolutionDir)..\LeiaSR-SDK-1.36.2-win64</LeiaSRSdkDir>
+    <LeiaSRSdkDir Condition="!HasTrailingSlash('$(LeiaSRSdkDir)')">$(LeiaSRSdkDir)\</LeiaSRSdkDir>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- next to mpc-be64.exe -->
+    <OutDir>$(SolutionDir)_bin\mpc-be_x64\</OutDir>
+    <IntDir>$(SolutionDir)_obj\$(Configuration)_$(Platform)\$(ProjectName)\</IntDir>
+    <TargetName>$(ProjectName)64</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <!-- the SDK headers check WIN32, not _WIN32 -->
+      <PreprocessorDefinitions>WIN32;_WINDOWS;NDEBUG;NOMINMAX;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(LeiaSRSdkDir)include;$(LeiaSRSdkDir)third_party\asio\include;$(LeiaSRSdkDir)third_party\GLog\include;$(LeiaSRSdkDir)third_party\Leap\include;$(LeiaSRSdkDir)third_party\OpenCV\include;$(LeiaSRSdkDir)third_party\rapidxml;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>MaxSpeed</Optimization>
+      <!-- as the SDK and its runtime -->
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <!-- the same libraries as lib\cmake\simulatedreality and srDirectX of the SDK -->
+      <AdditionalLibraryDirectories>$(LeiaSRSdkDir)lib;$(LeiaSRSdkDir)third_party\GLog\lib\x64;$(LeiaSRSdkDir)third_party\Leap\lib;$(LeiaSRSdkDir)third_party\OpenCV\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>simulatedreality.lib;SimulatedRealityCore.lib;SimulatedRealityCameras.lib;SimulatedRealityHandTrackers.lib;SimulatedRealityFaceTrackers.lib;SimulatedRealityUserModelers.lib;SimulatedRealityDisplays.lib;DimencoWeaving.lib;SimulatedRealityDirectX.lib;glog.lib;LeapC.lib;opencv_world343.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="MPCBESRWeaver.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\..\include\ISRWeaver.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+  <Target Name="CheckLeiaSRSdk" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(LeiaSRSdkDir)include\sr\weaver\dx9weaver.h')" Text="LeiaSR SDK (x64) not found in $(LeiaSRSdkDir). Set LEIASR_SDKROOT or put LeiaSR-SDK-1.36.2-win64 next to the repository." />
+  </Target>
+</Project>

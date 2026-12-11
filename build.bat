@@ -311,6 +311,11 @@ IF /I "%SIGN%" == "True" (
   CALL :SubSign %DIR% MPCBEShellExt64.dll
 )
 
+IF /I "%1" == "x64" IF /I "%BUILDCFG%" == "Release" (
+  CALL :SubSRWeaver
+  IF ERRORLEVEL 1 EXIT /B 1
+)
+
 IF /I NOT "%1" == "Win32" EXIT /B
 
 REM The 32-bit player restarts the display adapter on 64-bit Windows with this 64-bit helper
@@ -329,6 +334,30 @@ IF /I "%SIGN%" == "True" (
   CALL :SubSign %DIR% MPCBEDisplayRestart64.exe
 )
 
+EXIT /B
+
+:SubSRWeaver
+REM Weaving for LeiaSR glasses-free 3D displays needs the LeiaSR SDK, which is not in the repository
+SET "SRSDK=%LEIASR_SDKROOT%"
+IF NOT DEFINED SRSDK SET "SRSDK=..\LeiaSR-SDK-1.36.2-win64"
+IF NOT EXIST "%SRSDK%\include\sr\weaver\dx9weaver.h" (
+  CALL :SubMsg "INFO" "LeiaSR SDK not found, MPCBESRWeaver.sln skipped"
+  EXIT /B
+)
+
+TITLE Compiling MPCBESRWeaver - %BUILDCFG%...
+MSBuild.exe MPCBESRWeaver.sln %MSBUILD_SWITCHES%^
+ /target:%BUILDTYPE% /property:Configuration=%BUILDCFG%;Platform=x64
+IF %ERRORLEVEL% NEQ 0 (
+  CALL :SubMsg "ERROR" "MPCBESRWeaver.sln %BUILDCFG% x64 - Compilation failed!"
+  EXIT /B %ERRORLEVEL%
+) ELSE (
+  CALL :SubMsg "INFO" "MPCBESRWeaver.sln %BUILDCFG% x64 compiled successfully"
+)
+
+IF /I "%SIGN%" == "True" (
+  CALL :SubSign %BIN%\mpc-be_x64 MPCBESRWeaver64.dll
+)
 EXIT /B
 
 :SubResources
@@ -454,6 +483,7 @@ IF /I "%NAME%" == "MPC-BE" (
   IF /I "%ARCH%" == "x64" (
     COPY /Y /V "%~1_%ARCH%\mpc-be64.exe"                   "%PCKG_NAME%\mpc-be64.exe" >NUL
     COPY /Y /V "%~1_%ARCH%\MPCBEShellExt64.dll"            "%PCKG_NAME%\MPCBEShellExt64.dll" >NUL
+    IF EXIST "%~1_%ARCH%\MPCBESRWeaver64.dll" COPY /Y /V "%~1_%ARCH%\MPCBESRWeaver64.dll" "%PCKG_NAME%\MPCBESRWeaver64.dll" >NUL
     COPY /Y /V "..\distrib\MPC_components\DirectX\x64\d3dcompiler_47.dll" "%PCKG_NAME%\d3dcompiler_47.dll" >NUL
     COPY /Y /V "..\distrib\MPC_components\DirectX\x64\d3dx9_43.dll"       "%PCKG_NAME%\d3dx9_43.dll" >NUL
     COPY /Y /V "..\distrib\VisualElements\mpc-be64.VisualElementsManifest.xml" "%PCKG_NAME%" >NUL

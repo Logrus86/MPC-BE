@@ -239,6 +239,8 @@ Source: "{#bindir_x64}\MPCBEShellExt64.dll"; DestDir: "{app}"; Flags: ignorevers
 Source: "{#bindir_x86}\MPCBEShellExt.dll";   DestDir: "{app}"; Flags: ignoreversion restartreplace uninsrestartdelete regserver noregerror; Components: mpcbeshellext;
 #ifdef Win32Build
 Source: "{#bindir}\MPCBEDisplayRestart64.exe"; DestDir: "{app}"; Flags: ignoreversion;                                   Components: main;          Check: IsWin64
+#else
+Source: "{#bindir}\MPCBESRWeaver64.dll";       DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist;           Components: main;
 #endif
 #ifdef localize
 Source: "{#bindir}\Lang\mpcresources.??.dll";             DestDir: "{app}\Lang"; Flags: ignoreversion; Components: mpcresources
