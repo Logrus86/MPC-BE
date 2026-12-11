@@ -3939,7 +3939,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "عدم الاستخدام"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "جنبًا إلى جنب"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "أعلى وأسفل"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "وضع Frame Packing الثلاثي الأبعاد غير متاح"
     IDS_SUB_POS_UP          "تحريك الترجمات للأعلى"
     IDS_SUB_POS_DOWN        "تحريك الترجمات للأسفل"

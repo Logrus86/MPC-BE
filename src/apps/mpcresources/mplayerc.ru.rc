@@ -3941,7 +3941,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Не использовать"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Горизонтальная стереопара"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Вертикальная стереопара"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Режим Frame Packing 3D недоступен"
     IDS_SUB_POS_UP          "Сдвиг позиции субтитров вверх"
     IDS_SUB_POS_DOWN        "Сдвиг позиции субтитров вниз"

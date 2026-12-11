@@ -3941,7 +3941,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Χωρίς χρήση"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Δίπλα-Δίπλα"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Επάνω και Κάτω"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Η λειτουργία 3D Frame Packing δεν είναι διαθέσιμη"
     IDS_SUB_POS_UP          "Μετατόπιση θέσης υποτίτλων προς τα πάνω"
     IDS_SUB_POS_DOWN        "Μετατόπιση θέσης υποτίτλων προς τα κάτω"

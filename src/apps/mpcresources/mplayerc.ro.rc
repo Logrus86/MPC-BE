@@ -3940,7 +3940,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Nu le folosi"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Unul lângă altul"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "În sus și în jos"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Modul 3D Frame Packing nu este disponibil"
     IDS_SUB_POS_UP          "Deplasează poziția subtitrării în sus"
     IDS_SUB_POS_DOWN        "Deplasează poziția subtitrărilor în jos"

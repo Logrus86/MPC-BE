@@ -3941,7 +3941,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Don't use"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Side by Side"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Top and Bottom"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Frame Packing 3D ռեժիմը հասանելի չէ"
     IDS_SUB_POS_UP          "Subtitle shift positions up"
     IDS_SUB_POS_DOWN        "Subtitle shift positions down"

@@ -3941,7 +3941,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Не використовувати"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Розміщені поряд"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Розміщені один над іншим"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Режим Frame Packing 3D недоступний"
     IDS_SUB_POS_UP          "Зміщення позиції субтитрів догори"
     IDS_SUB_POS_DOWN        "Зміщення позиції субтитрів донизу"

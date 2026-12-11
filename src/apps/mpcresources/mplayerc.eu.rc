@@ -3941,7 +3941,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Ez erabili"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Aldez-alde"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Goi-behe"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "3D Frame Packing modua ez dago erabilgarri"
     IDS_SUB_POS_UP          "Azpidatziak kokapenak gora aldatzen ditu"
     IDS_SUB_POS_DOWN        "Azpidatziak kokapenak behera aldatzen ditu"

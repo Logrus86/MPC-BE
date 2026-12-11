@@ -3941,7 +3941,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Kullanma"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Yan yana"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Üste ve Alta"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Frame Packing 3D modu kullanılamıyor"
     IDS_SUB_POS_UP          "Alt Yazı Konumu Yukarı"
     IDS_SUB_POS_DOWN        "Alt Yazı Konumu Aşağı"

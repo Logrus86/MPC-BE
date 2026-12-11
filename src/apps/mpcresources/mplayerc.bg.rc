@@ -3941,7 +3941,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Не се използват"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Хоризонтална стерео двойка"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Вертикална стерео двойка"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Режимът Frame Packing 3D не е наличен"
     IDS_SUB_POS_UP          "Изместване позицията на субтитрите нагоре"
     IDS_SUB_POS_DOWN        "Изместване позицията на субтитрите надолу"

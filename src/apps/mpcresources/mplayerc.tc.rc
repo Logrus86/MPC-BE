@@ -3939,7 +3939,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "不使用"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "左/右 (Side-by-side)"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "上/下 (Top-and-bottom)"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "無法使用 Frame Packing 3D 模式"
     IDS_SUB_POS_UP          "字幕位置上移"
     IDS_SUB_POS_DOWN        "字幕位置下移"

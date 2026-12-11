@@ -3939,7 +3939,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Ne koristi"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Usporedo"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Vrh i Dno"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Frame Packing 3D način nije dostupan"
     IDS_SUB_POS_UP          "Pomakni smještaj podnaslova prema gore"
     IDS_SUB_POS_DOWN        "Pomakni smještaj podnaslova prema dolje"

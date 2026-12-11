@@ -3941,7 +3941,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Ne pas utiliser"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Côte à côte"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Haut et bas"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Le mode 3D Frame Packing n'est pas disponible"
     IDS_SUB_POS_UP          "Déplacement des sous-titres vers le haut"
     IDS_SUB_POS_DOWN        "Déplacement des sous-titres vers le bas"

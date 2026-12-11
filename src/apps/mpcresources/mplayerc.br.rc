@@ -3941,7 +3941,6 @@ BEGIN
     IDS_SUBTITLES_STEREO_DONTUSE "Não usar"
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Lado a lado"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Topo e inferior"
-    IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
     IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "O modo 3D Frame Packing não está disponível"
     IDS_SUB_POS_UP          "Deslocar legenda na posição acima"
     IDS_SUB_POS_DOWN        "Deslocar legenda na posição abaixo"
