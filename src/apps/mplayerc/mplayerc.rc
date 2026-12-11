@@ -1746,6 +1746,7 @@ BEGIN
             MENUITEM "Half OverUnder",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
             MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
+            MENUITEM "Weaving (LeiaSR)",            ID_STEREO3D_WEAVING
             MENUITEM SEPARATOR
             MENUITEM "Swap Left/Right",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -1927,6 +1928,7 @@ BEGIN
             MENUITEM "Half OverUnder",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
             MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
+            MENUITEM "Weaving (LeiaSR)",            ID_STEREO3D_WEAVING
             MENUITEM SEPARATOR
             MENUITEM "Swap Left/Right",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
@@ -2017,6 +2019,7 @@ BEGIN
                 MENUITEM "Half OverUnder",              ID_STEREO3D_HALFOVERUNDER
                 MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
                 MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
+                MENUITEM "Weaving (LeiaSR)",            ID_STEREO3D_WEAVING
                 MENUITEM SEPARATOR
                 MENUITEM "Swap Left/Right",             ID_STEREO3D_SWAP_LEFTRIGHT
             END
@@ -2096,6 +2099,7 @@ BEGIN
             MENUITEM "Half OverUnder",              ID_STEREO3D_HALFOVERUNDER
             MENUITEM "OverUnder",                   ID_STEREO3D_OVERUNDER
             MENUITEM "Frame Packing",               ID_STEREO3D_FRAMEPACKING
+            MENUITEM "Weaving (LeiaSR)",            ID_STEREO3D_WEAVING
             MENUITEM SEPARATOR
             MENUITEM "Swap Left/Right",             ID_STEREO3D_SWAP_LEFTRIGHT
         END
