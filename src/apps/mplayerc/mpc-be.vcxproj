@@ -248,6 +248,7 @@
     <ClInclude Include="CShockwaveFlash.h" />
     <ClInclude Include="DIB.h" />
     <ClInclude Include="DiskImage.h" />
+    <ClInclude Include="DisplayAdapterRestart.h" />
     <ClInclude Include="FileDialogs.h" />
     <ClInclude Include="filters\ChaptersSouce.h" />
     <ClInclude Include="filters\DeinterlacerFilter.h" />

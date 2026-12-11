@@ -237,6 +237,9 @@ Source: "{#dxdir}\d3dcompiler_47.dll";       DestDir: "{app}"; Flags: ignorevers
 Source: "{#dxdir}\d3dx9_43.dll";             DestDir: "{app}"; Flags: ignoreversion;                                   Components: main;          Check: not D3DX9_43_DLLExists();
 Source: "{#bindir_x64}\MPCBEShellExt64.dll"; DestDir: "{app}"; Flags: ignoreversion restartreplace uninsrestartdelete regserver noregerror; Components: mpcbeshellext; Check: IsWin64
 Source: "{#bindir_x86}\MPCBEShellExt.dll";   DestDir: "{app}"; Flags: ignoreversion restartreplace uninsrestartdelete regserver noregerror; Components: mpcbeshellext;
+#ifdef Win32Build
+Source: "{#bindir}\MPCBEDisplayRestart64.exe"; DestDir: "{app}"; Flags: ignoreversion;                                   Components: main;          Check: IsWin64
+#endif
 #ifdef localize
 Source: "{#bindir}\Lang\mpcresources.??.dll";             DestDir: "{app}\Lang"; Flags: ignoreversion; Components: mpcresources
 #endif

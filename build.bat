@@ -311,6 +311,24 @@ IF /I "%SIGN%" == "True" (
   CALL :SubSign %DIR% MPCBEShellExt64.dll
 )
 
+IF /I NOT "%1" == "Win32" EXIT /B
+
+REM The 32-bit player restarts the display adapter on 64-bit Windows with this 64-bit helper
+TITLE Compiling MPCBEDisplayRestart - %BUILDCFG%...
+MSBuild.exe MPCBEDisplayRestart.sln %MSBUILD_SWITCHES%^
+ /target:%BUILDTYPE% /property:Configuration=%BUILDCFG%;Platform=x64
+IF %ERRORLEVEL% NEQ 0 (
+  CALL :SubMsg "ERROR" "MPCBEDisplayRestart.sln %BUILDCFG% x64 - Compilation failed!"
+  EXIT /B %ERRORLEVEL%
+) ELSE (
+  CALL :SubMsg "INFO" "MPCBEDisplayRestart.sln %BUILDCFG% x64 compiled successfully"
+)
+
+SET "DIR=%BIN%\mpc-be_x86"
+IF /I "%SIGN%" == "True" (
+  CALL :SubSign %DIR% MPCBEDisplayRestart64.exe
+)
+
 EXIT /B
 
 :SubResources
@@ -442,6 +460,7 @@ IF /I "%NAME%" == "MPC-BE" (
   ) ELSE (
     COPY /Y /V "%~1_%ARCH%\mpc-be.exe"                     "%PCKG_NAME%\mpc-be.exe" >NUL
     COPY /Y /V "%~1_%ARCH%\MPCBEShellExt.dll"              "%PCKG_NAME%\MPCBEShellExt.dll" >NUL
+    COPY /Y /V "%~1_%ARCH%\MPCBEDisplayRestart64.exe"      "%PCKG_NAME%\MPCBEDisplayRestart64.exe" >NUL
     COPY /Y /V "..\distrib\MPC_components\DirectX\x86\d3dcompiler_47.dll" "%PCKG_NAME%\d3dcompiler_47.dll" >NUL
     COPY /Y /V "..\distrib\MPC_components\DirectX\x86\d3dx9_43.dll"       "%PCKG_NAME%\d3dx9_43.dll" >NUL
     COPY /Y /V "..\distrib\VisualElements\mpc-be.VisualElementsManifest.xml" "%PCKG_NAME%" >NUL
