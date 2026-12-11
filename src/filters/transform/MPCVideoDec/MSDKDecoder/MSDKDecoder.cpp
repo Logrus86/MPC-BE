@@ -722,7 +722,7 @@ HRESULT CMSDKDecoder::DeliverOutput(MVCBuffer * pBaseView, MVCBuffer * pExtraVie
       uint8_t* dstBottomUV = dstUV + (eyeC + gapC) * dstPitchUV;
       if (gapH & 1) {
         // An odd gap shifts the bottom view by half a chroma row: resample its chroma rows.
-        // The last chroma row of the frame (odd total height) is filled here as well.
+        // One more row for the odd frame height: the YUY2 and RGB32 conversions read it.
         for (int y = 0; y <= eyeC; y++) {
           const uint8_t* a = srcBottom + std::max(y - 1, 0) * srcPitch;
           const uint8_t* b = srcBottom + std::min(y, eyeC - 1) * srcPitch;

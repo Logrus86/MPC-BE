@@ -1243,7 +1243,7 @@ IDD_PPAGEFRAMEPACKING DIALOGEX 0, 0, 296, 264
 STYLE DS_SETFONT | WS_CHILD
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    LTEXT           "Режимы экрана HDMI 1.4a Frame Packing для Stereo 3D.",IDC_STATIC,5,3,284,8
+    LTEXT           "Режимы экрана HDMI 1.4a Frame Packing для 3D стерео.",IDC_STATIC,5,3,284,8
     LTEXT           "Монитор:",IDC_STATIC,5,17,40,8
     COMBOBOX        IDC_COMBO1,48,15,241,64,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     GROUPBOX        "720p (1280x1470), входит в формат HDMI 1.4a 3D",IDC_STATIC,5,32,284,28
@@ -2600,7 +2600,6 @@ BEGIN
     IDD_PPAGECOLOR          "Видео::Коррекция цвета"
     IDD_PPAGESYNC           "Видео::Синхронизация кадров"
     IDD_PPAGEFULLSCREEN     "Видео::Полный экран"
-    IDD_PPAGEFRAMEPACKING   "Видео::Frame Packing 3D"
     IDD_PPAGEAUDIO          "Аудио"
     IDD_PPAGESOUNDPROCESSING "Аудио::Обработка звука"
     IDD_PPAGESUBTITLES      "Субтитры"
@@ -2610,6 +2609,7 @@ BEGIN
     IDD_PPAGEEXTERNALFILTERS "Внешние фильтры"
     IDD_PPAGEFILTERSPRIORITY "Внешние фильтры::Приоритеты"
     IDD_PPAGEMISC           "Разное"
+    IDD_PPAGEFRAMEPACKING   "Видео::Frame Packing 3D"
 END
 
 STRINGTABLE
@@ -3942,21 +3942,7 @@ BEGIN
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Горизонтальная стереопара"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "Вертикальная стереопара"
     IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
-    IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED "Режим Frame Packing 3D недоступен"
-    IDS_FRAMEPACKING_FIRSTTIME "Режим стерео 3D Frame Packing недоступен.\nСначала настройте подходящий режим монитора."
-    IDS_FRAMEPACKING_EXISTING "Эти режимы экрана уже есть, но с нестандартными таймингами:\n%s\n\nПерезаписать их стандартными таймингами HDMI?\nДа - перезаписать, Нет - оставить как есть."
-    IDS_FRAMEPACKING_CREATED "Созданы режимы экрана:\n%s"
-    IDS_FRAMEPACKING_NOTCREATED "Не созданы (их не поддерживает дисплей или драйвер видеокарты):\n%s"
-    IDS_FRAMEPACKING_UNAVAILABLE "Режим %s создать не удалось - ваш монитор его не поддерживает."
-    IDS_FRAMEPACKING_UNAVAILABLE2 "Режимы %s создать не удалось - ваш монитор их не поддерживает."
-    IDS_FRAMEPACKING_WAIT   "Ждите... Идет настройка Frame Packing"
-    IDS_FRAMEPACKING_NEED24 "Отметьте 1080p 23.976 Гц или 24 Гц: для Frame Packing 3D нужен хотя бы один из них."
-    IDS_FRAMEPACKING_ERROR  "Не удалось изменить режимы экрана (ошибка %d)."
-    IDS_FRAMEPACKING_REBOOT "Режимы записаны, но перезапустить драйвер видеокарты не удалось. Перезагрузите компьютер, чтобы они появились."
-    IDS_FRAMEPACKING_NOEDID "Не удалось прочитать EDID монитора."
-    IDS_FRAMEPACKING_NOSPACE "В EDID монитора нет места для новых режимов."
-    IDS_FRAMEPACKING_REMOVED "Удалены режимы экрана:\n%s"
-    IDS_FRAMEPACKING_EXPERIMENTAL "Не входят в формат HDMI 1.4a 3D, но поддерживаются некоторыми проекторами."
+    IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Режим Frame Packing 3D недоступен"
     IDS_SUB_POS_UP          "Сдвиг позиции субтитров вверх"
     IDS_SUB_POS_DOWN        "Сдвиг позиции субтитров вниз"
     IDS_SUB_POS_LEFT        "Сдвиг позиции субтитров влево"
@@ -3972,6 +3958,25 @@ BEGIN
     IDS_SUB_SIZE            "Размер субтитров: %d"
     IDS_SUB_NOT_USE         "не показывать субтитры"
     IDS_SUB_USE_INTERNAL    "встроенный рендерер субтитров"
+    IDS_FRAMEPACKING_FIRSTTIME "Режим 3D стерео Frame Packing недоступен.\nСначала настройте подходящий режим монитора."
+    IDS_FRAMEPACKING_EXISTING "Эти режимы экрана уже есть, но с нестандартными таймингами:\n%s\n\nПерезаписать их стандартными таймингами HDMI?\nДа - перезаписать, Нет - оставить как есть."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FRAMEPACKING_CREATED "Созданы режимы экрана:\n%s"
+    IDS_FRAMEPACKING_NOTCREATED "Не созданы (их не поддерживает дисплей или драйвер видеокарты):\n%s"
+    IDS_FRAMEPACKING_UNAVAILABLE "Режим %s создать не удалось - ваш монитор его не поддерживает."
+    IDS_FRAMEPACKING_NEED24 "Отметьте 1080p 23.976 Гц или 24 Гц: для Frame Packing 3D нужен хотя бы один из них."
+    IDS_FRAMEPACKING_ERROR  "Не удалось изменить режимы экрана (ошибка %d)."
+    IDS_FRAMEPACKING_NORESTART "Не удалось перезапустить драйвер видеокарты. Режимы экрана не изменены."
+    IDS_FRAMEPACKING_NOEDID "Не удалось прочитать EDID монитора."
+    IDS_FRAMEPACKING_NOSPACE "В EDID монитора нет места для новых режимов."
+    IDS_FRAMEPACKING_REMOVED "Удалены режимы экрана:\n%s"
+    IDS_FRAMEPACKING_EXPERIMENTAL "Не входят в формат HDMI 1.4a 3D, но поддерживаются некоторыми проекторами."
+    IDS_FRAMEPACKING_UNAVAILABLE2 "Режимы %s создать не удалось - ваш монитор их не поддерживает."
+    IDS_FRAMEPACKING_WAIT   "Ждите... Идет настройка Frame Packing"
+    IDS_FRAMEPACKING_DISABLED "Видеоадаптер остался выключенным после перезапуска драйвера. Включите его в Диспетчере устройств. Режимы экрана не изменены."
 END
 
 STRINGTABLE

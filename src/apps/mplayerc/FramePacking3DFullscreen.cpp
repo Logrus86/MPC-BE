@@ -19,26 +19,26 @@
  */
 
 #include "stdafx.h"
-#include <setupapi.h>
 #include <afxtaskdialog.h>
 #include "DSUtil/std_helper.h"
+#include "DSUtil/SysVersion.h"
 #include "MultiMonitor.h"
+#include "DisplayAdapterRestart.h"
 #include "FramePacking3DFullscreen.h"
-
-#pragma comment(lib, "setupapi.lib")
 
 namespace FramePacking3DFullscreen {
 
-static const GUID kDisplayClassGuid = { 0x4d36e968, 0xe325, 0x11ce, { 0xbf, 0xc1, 0x08, 0x00, 0x2b, 0xe1, 0x03, 0x18 } };
-
 enum : int {
-	FPE_OK = 0,
+	FPE_OK = 100, // not 0: a process that stops before handling /fpedid exits with 0
 	FPE_ARGS,
 	FPE_REGISTRY,
 	FPE_RESTART,
 	FPE_UNAVAILABLE,
 	FPE_LAUNCH,
 	FPE_CANCELLED,
+	FPE_DISABLED,
+	FPE_ROLLBACK,
+	FPE_TIMEOUT,
 };
 
 struct Timing {
@@ -119,6 +119,16 @@ bool FindFpDispMode(const CString& displayName, double fps, int videoWidth, disp
 	return bFound;
 }
 
+bool IsFpDispMode(const dispmode& dm)
+{
+	for (const auto& t : kTimings) {
+		if (dm.size.cx == t.hActive && dm.size.cy == t.vActive) {
+			return true;
+		}
+	}
+	return false;
+}
+
 CString GetCurrentMonitor()
 {
 	CString name;
@@ -142,10 +152,11 @@ std::vector<CString> GetMonitors()
 	return monitors;
 }
 
+// The monitor the full screen window goes to; the setting is empty until the Fullscreen page is saved
 CString GetFullScreenMonitor()
 {
 	const CAppSettings& s = AfxGetAppSettings();
-	if (s.strFullScreenMonitor == L"Current") {
+	if (s.strFullScreenMonitor.IsEmpty() || s.strFullScreenMonitor == L"Current") {
 		return GetCurrentMonitor();
 	}
 
@@ -160,7 +171,13 @@ CString GetFullScreenMonitor()
 		}
 	}
 
-	return {};
+	for (const auto& name : GetMonitors()) {
+		if (!name.CompareNoCase(s.strFullScreenMonitor)) {
+			return name;
+		}
+	}
+
+	return GetCurrentMonitor();
 }
 
 CString GetMonitorName(const CString& displayName)
@@ -405,15 +422,17 @@ static void RemoveModes(std::vector<BYTE>& edid, unsigned modes)
 	for (size_t b = 128; b + 128 <= edid.size();) {
 		const size_t d = edid[b + 2];
 		if (edid[b] == 0x02 && d >= 4) {
+			bool bRemoved = false;
 			for (size_t off = b + d; off + 18 <= b + 127 && (edid[off] || edid[off + 1]);) {
 				if (GetDtdMode(&edid[off]) & modes) {
 					std::move(edid.begin() + off + 18, edid.begin() + b + 127, edid.begin() + off);
 					std::fill(edid.begin() + b + 127 - 18, edid.begin() + b + 127, 0);
+					bRemoved = true;
 				} else {
 					off += 18;
 				}
 			}
-			if (d == 4 && !edid[b + 4] && !edid[b + 5]) {
+			if (bRemoved && d == 4 && !edid[b + 4] && !edid[b + 5]) {
 				const size_t eeodb = GetHfEeodbOffset(edid);
 				edid.erase(edid.begin() + b, edid.begin() + b + 128);
 				edid[eeodb ? eeodb : 126]--;
@@ -498,28 +517,50 @@ static bool IsValidDevicePath(const CString& device)
 	return std::regex_match(device.GetString(), re);
 }
 
+// "\\?\DISPLAY#<model>#<instance>#{<interface>}" -> "DISPLAY\<model>\<instance>"
+static CString GetDevicePath(const DISPLAY_DEVICEW& ddMon)
+{
+	if (!(ddMon.StateFlags & DISPLAY_DEVICE_ACTIVE) || (ddMon.StateFlags & DISPLAY_DEVICE_MIRRORING_DRIVER)) {
+		return {};
+	}
+	CString path(ddMon.DeviceID);
+	if (path.Left(4) == L"\\\\?\\") {
+		path.Delete(0, 4);
+	}
+	const int pos = path.ReverseFind(L'#');
+	if (pos <= 0) {
+		return {};
+	}
+	path.Truncate(pos);
+	path.Replace(L'#', L'\\');
+	return IsValidDevicePath(path) ? path : CString();
+}
+
 static bool GetMonitorDevice(const CString& displayName, CString& device)
 {
 	DISPLAY_DEVICEW dd = { sizeof(dd) };
 	for (DWORD i = 0; EnumDisplayDevicesW(displayName, i, &dd, EDD_GET_DEVICE_INTERFACE_NAME); i++) {
-		if (!(dd.StateFlags & DISPLAY_DEVICE_ACTIVE) || (dd.StateFlags & DISPLAY_DEVICE_MIRRORING_DRIVER)) {
-			continue;
-		}
-		CString path(dd.DeviceID);
-		if (path.Left(4) == L"\\\\?\\") {
-			path.Delete(0, 4);
-		}
-		const int pos = path.ReverseFind(L'#');
-		if (pos > 0) {
-			path.Truncate(pos);
-			path.Replace(L'#', L'\\');
-			if (IsValidDevicePath(path)) {
-				device = path;
-				return true;
-			}
+		device = GetDevicePath(dd);
+		if (!device.IsEmpty()) {
+			return true;
 		}
 	}
 	return false;
+}
+
+// The display name of the monitor may change when the display driver restarts
+static CString FindDisplayName(const CString& device)
+{
+	DISPLAY_DEVICEW dd = { sizeof(dd) };
+	for (DWORD dev = 0; EnumDisplayDevicesW(nullptr, dev, &dd, 0); dev++) {
+		DISPLAY_DEVICEW ddMon = { sizeof(ddMon) };
+		for (DWORD devMon = 0; EnumDisplayDevicesW(dd.DeviceName, devMon, &ddMon, EDD_GET_DEVICE_INTERFACE_NAME); devMon++) {
+			if (!GetDevicePath(ddMon).CompareNoCase(device)) {
+				return dd.DeviceName;
+			}
+		}
+	}
+	return {};
 }
 
 static CString GetDeviceParametersKey(const CString& device)
@@ -558,9 +599,10 @@ static bool ReadEdid(const CString& device, std::vector<BYTE>& edid, std::vector
 			DWORD type = 0;
 			DWORD dataSize = 0;
 			const LSTATUS ls = RegEnumValueW(keyOverride, i, name, &nameLen, nullptr, &type, nullptr, &dataSize);
-			if (ls == ERROR_NO_MORE_ITEMS) {
+			if (ls != ERROR_SUCCESS && ls != ERROR_MORE_DATA) {
 				break;
 			}
+			// ERROR_MORE_DATA: a long name, not a block number
 			if (ls != ERROR_SUCCESS || type != REG_BINARY || !dataSize || dataSize % 128 || !name[0]) {
 				continue;
 			}
@@ -593,13 +635,19 @@ static bool ReadEdid(const CString& device, std::vector<BYTE>& edid, std::vector
 	return IsValidEdid(edid);
 }
 
-static CString BytesToHex(const std::vector<BYTE>& bytes)
+// Windows may list one timing under two rounded rates (23 and 24 Hz), so a mode exists only if the EDID has it
+unsigned GetExistingModes(const CString& displayName)
 {
-	CString hex;
-	for (const BYTE b : bytes) {
-		hex.AppendFormat(L"%02X", b);
+	const unsigned available = GetAvailableModes(displayName);
+
+	CString device;
+	std::vector<BYTE> edid;
+	std::vector<BYTE> realEdid;
+	bool bOverride = false;
+	if (GetMonitorDevice(displayName, device) && ReadEdid(device, edid, realEdid, bOverride)) {
+		return available & GetEdidModes(edid);
 	}
-	return hex;
+	return available;
 }
 
 static bool HexToBytes(const CString& hex, std::vector<BYTE>& bytes)
@@ -623,13 +671,14 @@ static bool HexToBytes(const CString& hex, std::vector<BYTE>& bytes)
 	return true;
 }
 
-static void PumpMessages()
+// false after WM_QUIT: it is posted again for the main loop, so the caller must stop waiting for messages
+static bool PumpMessages()
 {
 	MSG msg;
 	while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
 		if (msg.message == WM_QUIT) {
 			PostQuitMessage((int)msg.wParam);
-			return;
+			return false;
 		}
 		if ((msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST)
 				|| (msg.message >= WM_MOUSEFIRST && msg.message <= WM_MOUSELAST)
@@ -639,6 +688,7 @@ static void PumpMessages()
 		TranslateMessage(&msg);
 		DispatchMessageW(&msg);
 	}
+	return true;
 }
 
 using SavedWindows = std::vector<std::pair<HWND, WINDOWPLACEMENT>>;
@@ -669,10 +719,12 @@ static void RestoreWindows(const SavedWindows& windows)
 
 static void ActivateWindow(HWND hWnd)
 {
-	if (!hWnd || GetForegroundWindow() == hWnd || SetForegroundWindow(hWnd)) {
+	const HWND hForeground = GetForegroundWindow();
+	// attaching to the input of a hung window would hang this thread too
+	if (!hWnd || hForeground == hWnd || SetForegroundWindow(hWnd) || !hForeground || IsHungAppWindow(hForeground)) {
 		return;
 	}
-	const DWORD foreThread = GetWindowThreadProcessId(GetForegroundWindow(), nullptr);
+	const DWORD foreThread = GetWindowThreadProcessId(hForeground, nullptr);
 	const DWORD thisThread = GetCurrentThreadId();
 	if (foreThread && foreThread != thisThread && AttachThreadInput(foreThread, thisThread, TRUE)) {
 		SetForegroundWindow(hWnd);
@@ -702,6 +754,7 @@ class CFramePackingWaitDlg : public CTaskDialog
 	const HANDLE m_hProcess;
 	const SavedWindows& m_windows;
 	const CSize m_screen;
+	const ULONGLONG m_start;
 	HWND m_hDlg = nullptr;
 	bool m_bDone = false;
 
@@ -713,11 +766,14 @@ public:
 		, m_hProcess(hProcess)
 		, m_windows(windows)
 		, m_screen(GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN))
+		, m_start(GetTickCount64())
 	{
 		SetDialogWidth(200);
 		SetProgressBarMarquee(TRUE, 30);
 		SetCommonButtonOptions(TDCBF_CANCEL_BUTTON);
 	}
+
+	bool IsDone() const { return m_bDone; }
 
 private:
 	HRESULT OnTimer(_In_ long) override
@@ -744,102 +800,98 @@ private:
 
 	HRESULT OnCommandControlClick(_In_ int) override
 	{
-		return m_bDone ? S_OK : S_FALSE;
+		// interrupting the driver restart is unsafe, but a hung helper must not hang the player
+		return (m_bDone || GetTickCount64() - m_start > 120000) ? S_OK : S_FALSE;
 	}
 };
 
 static void Delay(DWORD ms)
 {
 	const ULONGLONG end = GetTickCount64() + ms;
+	bool bPump = true;
 	for (ULONGLONG now = GetTickCount64(); now < end; now = GetTickCount64()) {
-		if (MsgWaitForMultipleObjects(0, nullptr, FALSE, (DWORD)(end - now), QS_ALLINPUT) == WAIT_OBJECT_0) {
-			PumpMessages();
+		if (!bPump) {
+			Sleep((DWORD)(end - now));
+		} else if (MsgWaitForMultipleObjects(0, nullptr, FALSE, (DWORD)(end - now), QS_ALLINPUT) == WAIT_OBJECT_0) {
+			bPump = PumpMessages();
 		}
 	}
 }
 
-static unsigned WaitForModes(const CString& displayName, unsigned modes, bool bAll, DWORD timeout)
+// returns as soon as any of the modes appears
+static unsigned WaitForModes(const CString& device, unsigned modes, DWORD timeout)
 {
-	unsigned available = GetAvailableModes(displayName);
-	for (DWORD waited = 0; waited < timeout; waited += 500) {
-		if (bAll ? (available & modes) == modes : (available & modes) != 0) {
-			break;
+	for (DWORD waited = 0; ; waited += 500) {
+		const CString displayName = FindDisplayName(device);
+		const unsigned available = displayName.IsEmpty() ? 0 : GetAvailableModes(displayName);
+		if ((available & modes) || waited >= timeout) {
+			return available;
 		}
 		Delay(500);
-		available = GetAvailableModes(displayName);
 	}
-	return available;
 }
 
-static int SetDisplayAdaptersState(DWORD state, bool& bNeedReboot)
+#ifndef _WIN64
+// SetupAPI does not change devices from a 32-bit process on 64-bit Windows (ERROR_IN_WOW64)
+static int RunRestartHelper64(const CString& device)
 {
-	HDEVINFO devices = SetupDiGetClassDevsW(&kDisplayClassGuid, nullptr, nullptr, DIGCF_PRESENT);
-	if (devices == INVALID_HANDLE_VALUE) {
-		return 0;
+	const CString helper = GetProgramDir() + L"MPCBEDisplayRestart64.exe";
+	CString cmdLine;
+	cmdLine.Format(L"\"%s\" \"%s\"", helper.GetString(), device.GetString());
+
+	STARTUPINFOW si = { sizeof(si) };
+	PROCESS_INFORMATION pi = {};
+	if (!CreateProcessW(helper, cmdLine.GetBuffer(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
+		return DisplayAdapterRestart::DAR_FAILED;
 	}
-
-	int count = 0;
-	SP_DEVINFO_DATA device = { sizeof(device) };
-	for (DWORD i = 0; SetupDiEnumDeviceInfo(devices, i, &device); i++) {
-		SP_PROPCHANGE_PARAMS params = {};
-		params.ClassInstallHeader.cbSize = sizeof(params.ClassInstallHeader);
-		params.ClassInstallHeader.InstallFunction = DIF_PROPERTYCHANGE;
-		params.StateChange = state;
-		params.Scope = DICS_FLAG_GLOBAL;
-
-		if (SetupDiSetClassInstallParamsW(devices, &device, &params.ClassInstallHeader, sizeof(params))
-				&& SetupDiCallClassInstaller(DIF_PROPERTYCHANGE, devices, &device)) {
-			count++;
-			SP_DEVINSTALL_PARAMS_W installParams = { sizeof(installParams) };
-			if (SetupDiGetDeviceInstallParamsW(devices, &device, &installParams)
-					&& (installParams.Flags & (DI_NEEDREBOOT | DI_NEEDRESTART))) {
-				bNeedReboot = true;
-			}
-		}
-		device.cbSize = sizeof(device);
-	}
-
-	SetupDiDestroyDeviceInfoList(devices);
-	return count;
+	CloseHandle(pi.hThread);
+	WaitForSingleObject(pi.hProcess, INFINITE);
+	DWORD code = DisplayAdapterRestart::DAR_FAILED;
+	GetExitCodeProcess(pi.hProcess, &code);
+	CloseHandle(pi.hProcess);
+	return (int)code;
 }
+#endif
 
-static bool RestartDisplayAdapters()
+static int RestartAdapter(const CString& device)
 {
-	bool bNeedReboot = false;
-	if (!SetDisplayAdaptersState(DICS_DISABLE, bNeedReboot)) {
-		return false;
+#ifdef _WIN64
+	const int result = DisplayAdapterRestart::RestartMonitorAdapter(device);
+#else
+	const int result = SysVersion::IsW64() ? RunRestartHelper64(device) : DisplayAdapterRestart::RestartMonitorAdapter(device);
+#endif
+	switch (result) {
+	case DisplayAdapterRestart::DAR_OK:       return FPE_OK;
+	case DisplayAdapterRestart::DAR_DISABLED: return FPE_DISABLED;
+	default:                                  return FPE_RESTART;
 	}
-	Sleep(100);
-	const bool bEnabled = SetDisplayAdaptersState(DICS_ENABLE, bNeedReboot) > 0;
-	Sleep(3500);
-	return bEnabled && !bNeedReboot;
 }
 
-static int WriteEdidOverride(const CString& device, const std::vector<BYTE>& edid)
+static bool WriteEdidOverride(const CString& device, const std::vector<BYTE>& edid)
 {
 	CRegKey key;
 	if (key.Open(HKEY_LOCAL_MACHINE, GetDeviceParametersKey(device), KEY_READ | KEY_WRITE) != ERROR_SUCCESS) {
-		return FPE_REGISTRY;
+		return false;
 	}
 
 	const LSTATUS ls = key.RecurseDeleteKey(L"EDID_OVERRIDE");
 	if (ls != ERROR_SUCCESS && ls != ERROR_FILE_NOT_FOUND) {
-		return FPE_REGISTRY;
+		return false;
 	}
 
 	if (!edid.empty()) {
 		CRegKey keyOverride;
 		if (keyOverride.Create(key, L"EDID_OVERRIDE") != ERROR_SUCCESS) {
-			return FPE_REGISTRY;
+			return false;
 		}
 		for (size_t i = 0; i < edid.size() / 128; i++) {
 			if (keyOverride.SetBinaryValue(std::to_wstring(i).c_str(), &edid[i * 128], 128) != ERROR_SUCCESS) {
-				return FPE_REGISTRY;
+				return false;
 			}
 		}
 	}
 
-	return RestartDisplayAdapters() ? FPE_OK : FPE_RESTART;
+	return true;
 }
 
 int ApplyEdidOverride(const CString& displayName, const CString& newEdid, const CString& oldEdid)
@@ -853,14 +905,29 @@ int ApplyEdidOverride(const CString& displayName, const CString& newEdid, const 
 		return FPE_ARGS;
 	}
 
-	const int result = WriteEdidOverride(device, edid);
-	if (result != FPE_OK || !(GetEdidModes(edid) & FP_MODES_BASE)
-			|| WaitForModes(displayName, FP_MODES_BASE, false, 10000) & FP_MODES_BASE) {
-		return result;
+	if (!WriteEdidOverride(device, edid)) {
+		WriteEdidOverride(device, edidOld);
+		return FPE_REGISTRY;
 	}
 
-	WriteEdidOverride(device, edidOld);
-	return FPE_UNAVAILABLE;
+	int result = RestartAdapter(device);
+	// a slow receiver in the HDMI chain may take a while to report the modes
+	if (result == FPE_OK && (GetEdidModes(edid) & FP_MODES_BASE)
+			&& !(WaitForModes(device, FP_MODES_BASE, 20000) & FP_MODES_BASE)) {
+		result = FPE_UNAVAILABLE;
+	}
+	if (result == FPE_OK) {
+		return FPE_OK;
+	}
+
+	// the new EDID could not be checked or does not work: nothing of it may stay
+	if (!WriteEdidOverride(device, edidOld)) {
+		return FPE_ROLLBACK;
+	}
+	if (result == FPE_UNAVAILABLE && RestartAdapter(device) == FPE_DISABLED) {
+		return FPE_DISABLED;
+	}
+	return result;
 }
 
 static int RunElevated(HWND hOwner, const CString& displayName, const CString& newEdid, const CString& oldEdid, const SavedWindows& windows)
@@ -877,18 +944,34 @@ static int RunElevated(HWND hOwner, const CString& displayName, const CString& n
 	sei.lpParameters = params;
 	sei.nShow        = SW_HIDE;
 
-	if (!ShellExecuteExW(&sei) || !sei.hProcess) {
+	if (!ShellExecuteExW(&sei)) {
 		return GetLastError() == ERROR_CANCELLED ? FPE_CANCELLED : FPE_LAUNCH;
 	}
+	if (!sei.hProcess) {
+		return FPE_LAUNCH;
+	}
 
+	bool bShown = false;
+	bool bDone = false;
 	try {
 		CFramePackingWaitDlg dlg(hOwner, sei.hProcess, windows);
 		dlg.DoModal(hOwner);
+		bShown = true;
+		bDone = dlg.IsDone();
 	} catch (CException* e) {
 		e->Delete();
 	}
-	while (MsgWaitForMultipleObjects(1, &sei.hProcess, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1) {
-		PumpMessages();
+	if (bShown && !bDone) {
+		CloseHandle(sei.hProcess);
+		return FPE_TIMEOUT;
+	}
+
+	bool bPump = true;
+	while (bPump && MsgWaitForMultipleObjects(1, &sei.hProcess, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1) {
+		bPump = PumpMessages();
+	}
+	if (!bPump) {
+		WaitForSingleObject(sei.hProcess, INFINITE);
 	}
 
 	DWORD code = FPE_LAUNCH;
@@ -897,16 +980,13 @@ static int RunElevated(HWND hOwner, const CString& displayName, const CString& n
 	return (int)code;
 }
 
-unsigned ApplyModes(HWND hOwner, const CString& displayName, unsigned add, unsigned remove)
+ApplyStatus ApplyModes(HWND hOwner, CString& displayName, unsigned modes, unsigned& failed, const std::function<void(bool)>& onDriverRestart)
 {
-	add &= FP_MODES_ALL;
-	remove &= FP_MODES_ALL & ~add;
-	const unsigned available = GetAvailableModes(displayName);
-
-	const unsigned result = (available | add) & ~remove;
-	if (result && !(result & FP_MODES_BASE)) {
+	failed = 0;
+	modes &= FP_MODES_ALL;
+	if (modes && !(modes & FP_MODES_BASE)) {
 		AfxMessageBox(ResStr(IDS_FRAMEPACKING_NEED24), MB_ICONWARNING);
-		return 0;
+		return FP_APPLY_REJECTED;
 	}
 
 	CString device;
@@ -915,63 +995,84 @@ unsigned ApplyModes(HWND hOwner, const CString& displayName, unsigned add, unsig
 	bool bOverride = false;
 	if (displayName.IsEmpty() || !GetMonitorDevice(displayName, device) || !ReadEdid(device, edid, realEdid, bOverride)) {
 		AfxMessageBox(ResStr(IDS_FRAMEPACKING_NOEDID), MB_ICONERROR);
-		return 0;
+		return FP_APPLY_FAILED;
 	}
 
-	remove &= GetEdidModes(edid);
+	const unsigned edidModes = GetEdidModes(edid);
+	const unsigned available = GetAvailableModes(displayName);
+	const unsigned existing  = edidModes & available;
+	const unsigned add       = modes & ~existing;
+	// the modes the driver did not accept are removed as well, except the monitor's own ones
+	const unsigned remove    = edidModes & ~modes & (available | ~GetEdidModes(realEdid));
+
 	unsigned overwrite = 0;
 	if (add) {
-		if (const unsigned existing = GetNonStandardModes(edid) & ~remove & ~add) {
+		if (const unsigned nonStandard = GetNonStandardModes(edid) & ~remove & ~add) {
 			CString msg;
-			msg.Format(ResStr(IDS_FRAMEPACKING_EXISTING), FormatModes(existing, L"\n").GetString());
+			msg.Format(ResStr(IDS_FRAMEPACKING_EXISTING), FormatModes(nonStandard, L"\n").GetString());
 			const int answer = AfxMessageBox(msg, MB_YESNOCANCEL | MB_ICONQUESTION);
 			if (answer == IDCANCEL) {
-				return 0;
+				return FP_APPLY_REJECTED;
 			}
 			if (answer == IDYES) {
-				overwrite = existing;
+				overwrite = nonStandard;
 			}
 		}
 	}
 	if (!add && !remove) {
-		return 0;
+		return FP_APPLY_DONE;
 	}
 
 	std::vector<BYTE> edidNew = edid;
 	RemoveModes(edidNew, remove);
 	if (!PutModes(edidNew, add | overwrite)) {
 		AfxMessageBox(ResStr(IDS_FRAMEPACKING_NOSPACE), MB_ICONERROR);
-		return 0;
+		return FP_APPLY_REJECTED;
 	}
 
+	if (onDriverRestart) {
+		onDriverRestart(true);
+	}
 	const SavedWindows windows = SaveWindows();
 	const int code = RunElevated(hOwner, displayName,
-								 edidNew == realEdid ? CString(L"-") : BytesToHex(edidNew),
-								 bOverride ? BytesToHex(edid) : CString(L"-"), windows);
+								 edidNew == realEdid ? CString(L"-") : BinToCString(edidNew.data(), edidNew.size()),
+								 bOverride ? BinToCString(edid.data(), edid.size()) : CString(L"-"), windows);
 	RestoreWindows(windows);
 	ActivateWindow(hOwner);
+	if (onDriverRestart) {
+		onDriverRestart(false);
+	}
+
+	const CString newName = FindDisplayName(device);
+	if (!newName.IsEmpty()) {
+		displayName = newName;
+	}
 
 	const unsigned written = add | overwrite;
 	switch (code) {
 	case FPE_OK:
 		break;
 	case FPE_CANCELLED:
-		return 0;
+		return FP_APPLY_FAILED;
 	case FPE_UNAVAILABLE: {
 		const unsigned base = (written & FP_MODES_BASE) ? (written & FP_MODES_BASE) : FP_MODES_BASE;
 		CString msg;
 		msg.Format(ResStr((base & (base - 1)) ? IDS_FRAMEPACKING_UNAVAILABLE2 : IDS_FRAMEPACKING_UNAVAILABLE), FormatModes(base, L", ").GetString());
 		AfxMessageBox(msg, MB_ICONERROR);
-		return written & ~GetAvailableModes(displayName);
+		failed = written & ~GetExistingModes(displayName);
+		return FP_APPLY_DONE;
 	}
 	case FPE_RESTART:
-		AfxMessageBox(ResStr(IDS_FRAMEPACKING_REBOOT), MB_ICONWARNING);
-		return 0;
+		AfxMessageBox(ResStr(IDS_FRAMEPACKING_NORESTART), MB_ICONERROR);
+		return FP_APPLY_FAILED;
+	case FPE_DISABLED:
+		AfxMessageBox(ResStr(IDS_FRAMEPACKING_DISABLED), MB_ICONERROR);
+		return FP_APPLY_FAILED;
 	default: {
 		CString msg;
 		msg.Format(ResStr(IDS_FRAMEPACKING_ERROR), code);
 		AfxMessageBox(msg, MB_ICONERROR);
-		return 0;
+		return FP_APPLY_FAILED;
 	}
 	}
 
@@ -979,7 +1080,7 @@ unsigned ApplyModes(HWND hOwner, const CString& displayName, unsigned add, unsig
 	{
 		CWaitCursor wait;
 		after = GetAvailableModes(displayName);
-		for (int i = 0; i < 6 && ((written & ~after) || (remove & after)); i++) {
+		for (int i = 0; i < 10 && (written & ~after); i++) {
 			Delay(500);
 			after = GetAvailableModes(displayName);
 		}
@@ -987,7 +1088,7 @@ unsigned ApplyModes(HWND hOwner, const CString& displayName, unsigned add, unsig
 	RestoreWindows(windows);
 	ActivateWindow(hOwner);
 
-	const unsigned failed = written & ~after;
+	failed = written & ~after;
 	CString msg;
 	auto append = [&](UINT id, unsigned modes) {
 		if (modes) {
@@ -1000,13 +1101,13 @@ unsigned ApplyModes(HWND hOwner, const CString& displayName, unsigned add, unsig
 		}
 	};
 	append(IDS_FRAMEPACKING_CREATED, written & after);
-	append(IDS_FRAMEPACKING_REMOVED, remove & ~after);
+	append(IDS_FRAMEPACKING_REMOVED, remove & existing);
 	append(IDS_FRAMEPACKING_NOTCREATED, failed);
 	if (!msg.IsEmpty()) {
 		AfxMessageBox(msg, failed ? MB_ICONWARNING : MB_ICONINFORMATION);
 	}
 
-	return failed;
+	return FP_APPLY_DONE;
 }
 
 } // namespace FramePacking3DFullscreen

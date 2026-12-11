@@ -395,7 +395,8 @@ public:
 		TIMER_FLYBARWINDOWHIDER,
 		TIMER_DM_AUTOCHANGING,
 		TIMER_PAUSE,
-		TIMER_MOUSE_LEFT_LONGPRESS_SPEED
+		TIMER_MOUSE_LEFT_LONGPRESS_SPEED,
+		TIMER_FRAMEPACKING_RESTORE
 	};
 
 	void SetColorMenu();
@@ -405,6 +406,8 @@ public:
 
 	void StartWebServer(int nPort);
 	void StopWebServer();
+
+	void OnDisplayDriverRestart(bool bBefore);
 
 	PMODE GetPlaybackMode() const {
 		return m_ePlaybackMode;
@@ -487,14 +490,26 @@ private:
 		dispmode  dm;
 	} m_savedDispModeFP;
 
+	bool m_bFramePackingUnavailable = false;
+
+	struct {
+		bool           bReopen = false;
+		bool           bPaused = false;
+		REFERENCE_TIME rtPos   = INVALID_TIME;
+	} m_driverRestart;
+
 	bool IsMvcDecodingActive();
 	bool IsFramePackingActive();
 	bool CheckFramePackingModes();
 	int  GetSubtitleStereoMode(bool bMvcActive);
 	void ApplyStereo3DSettings(bool bMvcActive);
-	void SetDispModeForced(const dispmode& dm, const CString& DisplayName);
+	void SetDispModeForced(const dispmode& dm, const CString& DisplayName, const BOOL bForceRegistryMode);
 	bool SetFramePackingDispMode(const CString& DisplayName);
-	void RestoreFramePackingDispMode();
+	void ShowFramePackingUnavailable();
+	void DiscardFramePackingDispMode(const CString& DisplayName);
+	void RestoreFramePackingDispMode(bool bAutoChange = false);
+	void UpdateFramePackingDispMode();
+	void RestoreFramePackingDispModeOnLaunch();
 
 	double m_PlaybackRate;
 
@@ -567,7 +582,7 @@ private:
 	// void OpenSetupToolBar();
 	void OpenSetupCaptureBar();
 
-	void AutoChangeMonitorMode(bool bEnteringFullscreen = false);
+	bool AutoChangeMonitorMode(bool bEnteringFullscreen = false);
 	double m_dMediaInfoFPS;
 	bool m_bNeedAutoChangeMonitorMode = false;
 
@@ -1115,6 +1130,7 @@ public:
 	afx_msg void OnMenuSubtitlesForcedOnly();
 	afx_msg void OnUpdateSubtitlesForcedOnly(CCmdUI* pCmdUI);
 	afx_msg void OnStereoSubtitles(UINT nID);
+	afx_msg void OnUpdateStereoSubtitles(CCmdUI* pCmdUI);
 
 	afx_msg void OnUpdateNavMixSubtitles(CCmdUI* pCmdUI);
 

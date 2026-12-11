@@ -2599,7 +2599,6 @@ BEGIN
     IDD_PPAGECOLOR          "Video::Corecția culorilor"
     IDD_PPAGESYNC           "Video::Sincronizarea cadrelor"
     IDD_PPAGEFULLSCREEN     "Video::Ecran complet (Pe tot ecranul)"
-    IDD_PPAGEFRAMEPACKING   "Video::Frame Packing 3D"
     IDD_PPAGEAUDIO          "Audio"
     IDD_PPAGESOUNDPROCESSING "Audio::Procesarea sunetului"
     IDD_PPAGESUBTITLES      "Subtitrări"
@@ -2609,6 +2608,7 @@ BEGIN
     IDD_PPAGEEXTERNALFILTERS "Filtre externe"
     IDD_PPAGEFILTERSPRIORITY "Filtre externe::Prioritate"
     IDD_PPAGEMISC           "Diverse"
+    IDD_PPAGEFRAMEPACKING   "Video::Frame Packing 3D"
 END
 
 STRINGTABLE
@@ -3941,21 +3941,7 @@ BEGIN
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "Unul lângă altul"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "În sus și în jos"
     IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
-    IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED "Modul 3D Frame Packing nu este disponibil"
-    IDS_FRAMEPACKING_FIRSTTIME "Stereo 3D Frame Packing mode is not available.\nConfigure a suitable monitor mode first."
-    IDS_FRAMEPACKING_EXISTING "These display modes already exist with non-standard timings:\n%s\n\nOverwrite them with the standard HDMI timings?\nYes - overwrite, No - keep them."
-    IDS_FRAMEPACKING_CREATED "Display modes created:\n%s"
-    IDS_FRAMEPACKING_NOTCREATED "Not created (the display or the graphics driver does not support them):\n%s"
-    IDS_FRAMEPACKING_UNAVAILABLE "The %s display mode could not be created: your monitor does not support it."
-    IDS_FRAMEPACKING_UNAVAILABLE2 "The %s display modes could not be created: your monitor does not support them."
-    IDS_FRAMEPACKING_WAIT   "Please wait... Setting up Frame Packing"
-    IDS_FRAMEPACKING_NEED24 "Select 1080p 23.976 Hz or 24 Hz: Frame Packing 3D needs at least one of them."
-    IDS_FRAMEPACKING_ERROR  "Failed to change the display modes (error %d)."
-    IDS_FRAMEPACKING_REBOOT "The display modes were written, but the graphics driver could not be restarted. Restart the computer to apply them."
-    IDS_FRAMEPACKING_NOEDID "Could not read the monitor's EDID."
-    IDS_FRAMEPACKING_NOSPACE "There is no room for more display modes in the monitor's EDID."
-    IDS_FRAMEPACKING_REMOVED "Display modes removed:\n%s"
-    IDS_FRAMEPACKING_EXPERIMENTAL "Not part of the HDMI 1.4a 3D format, but supported by some projectors."
+    IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Modul 3D Frame Packing nu este disponibil"
     IDS_SUB_POS_UP          "Deplasează poziția subtitrării în sus"
     IDS_SUB_POS_DOWN        "Deplasează poziția subtitrărilor în jos"
     IDS_SUB_POS_LEFT        "Deplasează poziția subtitrărilor la stânga"
@@ -3971,6 +3957,25 @@ BEGIN
     IDS_SUB_SIZE            "Mărimea textului subtitrărilor: %d"
     IDS_SUB_NOT_USE         "nu afișa subtitrările"
     IDS_SUB_USE_INTERNAL    "Motorul de randare intern pentru subtitrări"
+    IDS_FRAMEPACKING_FIRSTTIME "Stereo 3D Frame Packing mode is not available.\nConfigure a suitable monitor mode first."
+    IDS_FRAMEPACKING_EXISTING "These display modes already exist with non-standard timings:\n%s\n\nOverwrite them with the standard HDMI timings?\nYes - overwrite, No - keep them."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FRAMEPACKING_CREATED "Display modes created:\n%s"
+    IDS_FRAMEPACKING_NOTCREATED "Not created (the display or the graphics driver does not support them):\n%s"
+    IDS_FRAMEPACKING_UNAVAILABLE "The %s display mode could not be created: your monitor does not support it."
+    IDS_FRAMEPACKING_NEED24 "Select 1080p 23.976 Hz or 24 Hz: Frame Packing 3D needs at least one of them."
+    IDS_FRAMEPACKING_ERROR  "Failed to change the display modes (error %d)."
+    IDS_FRAMEPACKING_NORESTART "Could not restart the graphics driver. The display modes were not changed."
+    IDS_FRAMEPACKING_NOEDID "Could not read the monitor's EDID."
+    IDS_FRAMEPACKING_NOSPACE "There is no room for more display modes in the monitor's EDID."
+    IDS_FRAMEPACKING_REMOVED "Display modes removed:\n%s"
+    IDS_FRAMEPACKING_EXPERIMENTAL "Not part of the HDMI 1.4a 3D format, but supported by some projectors."
+    IDS_FRAMEPACKING_UNAVAILABLE2 "The %s display modes could not be created: your monitor does not support them."
+    IDS_FRAMEPACKING_WAIT   "Please wait... Setting up Frame Packing"
+    IDS_FRAMEPACKING_DISABLED "The graphics adapter stayed disabled after the driver restart. Enable it in Device Manager. The display modes were not changed."
 END
 
 STRINGTABLE

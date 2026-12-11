@@ -52,5 +52,6 @@ protected:
 
 private:
 	unsigned GetCheckedModes();
+	void SetCheckedModes(unsigned modes);
 	void UpdateModes();
 };

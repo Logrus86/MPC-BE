@@ -2598,7 +2598,6 @@ BEGIN
     IDD_PPAGECOLOR          "영상::색 보정"
     IDD_PPAGESYNC           "영상::프레임 동기화"
     IDD_PPAGEFULLSCREEN     "영상::전체 화면"
-    IDD_PPAGEFRAMEPACKING   "Video::Frame Packing 3D"
     IDD_PPAGEAUDIO          "음향"
     IDD_PPAGESOUNDPROCESSING "음향::음향 처리"
     IDD_PPAGESUBTITLES      "자막"
@@ -2608,6 +2607,7 @@ BEGIN
     IDD_PPAGEEXTERNALFILTERS "외부 필터"
     IDD_PPAGEFILTERSPRIORITY "외부 필터::우선순위"
     IDD_PPAGEMISC           "기타"
+    IDD_PPAGEFRAMEPACKING   "영상::Frame Packing 3D"
 END
 
 STRINGTABLE
@@ -3940,21 +3940,7 @@ BEGIN
     IDS_SUBTITLES_STEREO_SIDEBYSIDE "나란히"
     IDS_SUBTITLES_STEREO_TOPANDBOTTOM "상하단"
     IDS_SUBTITLES_STEREO_FRAMEPACKING "Frame Packing"
-    IDS_STEREO3D_FRAMEPACKING_NOTCONFIGURED "Frame Packing 3D 모드를 사용할 수 없습니다"
-    IDS_FRAMEPACKING_FIRSTTIME "Stereo 3D Frame Packing mode is not available.\nConfigure a suitable monitor mode first."
-    IDS_FRAMEPACKING_EXISTING "These display modes already exist with non-standard timings:\n%s\n\nOverwrite them with the standard HDMI timings?\nYes - overwrite, No - keep them."
-    IDS_FRAMEPACKING_CREATED "Display modes created:\n%s"
-    IDS_FRAMEPACKING_NOTCREATED "Not created (the display or the graphics driver does not support them):\n%s"
-    IDS_FRAMEPACKING_UNAVAILABLE "The %s display mode could not be created: your monitor does not support it."
-    IDS_FRAMEPACKING_UNAVAILABLE2 "The %s display modes could not be created: your monitor does not support them."
-    IDS_FRAMEPACKING_WAIT   "Please wait... Setting up Frame Packing"
-    IDS_FRAMEPACKING_NEED24 "Select 1080p 23.976 Hz or 24 Hz: Frame Packing 3D needs at least one of them."
-    IDS_FRAMEPACKING_ERROR  "Failed to change the display modes (error %d)."
-    IDS_FRAMEPACKING_REBOOT "The display modes were written, but the graphics driver could not be restarted. Restart the computer to apply them."
-    IDS_FRAMEPACKING_NOEDID "Could not read the monitor's EDID."
-    IDS_FRAMEPACKING_NOSPACE "There is no room for more display modes in the monitor's EDID."
-    IDS_FRAMEPACKING_REMOVED "Display modes removed:\n%s"
-    IDS_FRAMEPACKING_EXPERIMENTAL "Not part of the HDMI 1.4a 3D format, but supported by some projectors."
+    IDS_STEREO3D_FRAMEPACKING_UNAVAILABLE "Frame Packing 3D 모드를 사용할 수 없습니다"
     IDS_SUB_POS_UP          "자막 위치 위로 이동"
     IDS_SUB_POS_DOWN        "자막 위치 아래로 이동"
     IDS_SUB_POS_LEFT        "자막 위치 왼쪽으로 이동"
@@ -3970,6 +3956,25 @@ BEGIN
     IDS_SUB_SIZE            "자막 글자 크기 : %d"
     IDS_SUB_NOT_USE         "자막을 표시하지 않음"
     IDS_SUB_USE_INTERNAL    "내장 자막 렌더러"
+    IDS_FRAMEPACKING_FIRSTTIME "Stereo 3D Frame Packing mode is not available.\nConfigure a suitable monitor mode first."
+    IDS_FRAMEPACKING_EXISTING "These display modes already exist with non-standard timings:\n%s\n\nOverwrite them with the standard HDMI timings?\nYes - overwrite, No - keep them."
+END
+
+STRINGTABLE
+BEGIN
+    IDS_FRAMEPACKING_CREATED "Display modes created:\n%s"
+    IDS_FRAMEPACKING_NOTCREATED "Not created (the display or the graphics driver does not support them):\n%s"
+    IDS_FRAMEPACKING_UNAVAILABLE "The %s display mode could not be created: your monitor does not support it."
+    IDS_FRAMEPACKING_NEED24 "Select 1080p 23.976 Hz or 24 Hz: Frame Packing 3D needs at least one of them."
+    IDS_FRAMEPACKING_ERROR  "Failed to change the display modes (error %d)."
+    IDS_FRAMEPACKING_NORESTART "Could not restart the graphics driver. The display modes were not changed."
+    IDS_FRAMEPACKING_NOEDID "Could not read the monitor's EDID."
+    IDS_FRAMEPACKING_NOSPACE "There is no room for more display modes in the monitor's EDID."
+    IDS_FRAMEPACKING_REMOVED "Display modes removed:\n%s"
+    IDS_FRAMEPACKING_EXPERIMENTAL "Not part of the HDMI 1.4a 3D format, but supported by some projectors."
+    IDS_FRAMEPACKING_UNAVAILABLE2 "The %s display modes could not be created: your monitor does not support them."
+    IDS_FRAMEPACKING_WAIT   "Please wait... Setting up Frame Packing"
+    IDS_FRAMEPACKING_DISABLED "The graphics adapter stayed disabled after the driver restart. Enable it in Device Manager. The display modes were not changed."
 END
 
 STRINGTABLE

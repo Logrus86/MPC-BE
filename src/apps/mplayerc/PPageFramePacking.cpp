@@ -19,6 +19,7 @@
  */
 
 #include "stdafx.h"
+#include "MainFrm.h"
 #include "FramePacking3DFullscreen.h"
 #include "PPageFramePacking.h"
 
@@ -53,7 +54,8 @@ BOOL CPPageFramePacking::OnInitDialog()
 	__super::OnInitDialog();
 
 	const CString current = FramePacking3DFullscreen::GetCurrentMonitor();
-	const CString fullscreen = AfxGetAppSettings().strFullScreenMonitor == L"Current" ? CString() : FramePacking3DFullscreen::GetFullScreenMonitor();
+	const CString& fsMonitor = AfxGetAppSettings().strFullScreenMonitor;
+	const CString fullscreen = (fsMonitor.IsEmpty() || fsMonitor == L"Current") ? CString() : FramePacking3DFullscreen::GetFullScreenMonitor();
 
 	m_cbMonitor.AddString(ResStr(IDS_FULLSCREENMONITOR_CURRENT));
 	m_monitors.emplace_back();
@@ -88,21 +90,33 @@ BOOL CPPageFramePacking::OnInitDialog()
 
 BOOL CPPageFramePacking::OnApply()
 {
-	unsigned modes = GetCheckedModes();
-	const unsigned available = FramePacking3DFullscreen::GetAvailableModes(m_strMonitor);
-
-	if (m_bModesChanged && (modes ^ available)) {
+	if (m_bModesChanged) {
+		// ApplyModes() pumps messages
 		m_bModesChanged = false;
-		const unsigned failed = FramePacking3DFullscreen::ApplyModes(GetParentSheet()->GetSafeHwnd(), m_strMonitor, modes & ~available, available & ~modes);
-		for (unsigned i = 0; i < FramePacking3DFullscreen::FP_MODES_COUNT; i++) {
-			if (failed & (1u << i)) {
-				CheckDlgButton(IDC_CHECK1 + i, BST_UNCHECKED);
-			}
-		}
-		modes &= ~failed;
-	}
 
-	AfxGetAppSettings().iStereo3DFPModes = modes;
+		const unsigned modes = GetCheckedModes();
+		unsigned failed = 0;
+		CMainFrame* pMainFrame = AfxGetMainFrame();
+		const auto status = FramePacking3DFullscreen::ApplyModes(GetParentSheet()->GetSafeHwnd(), m_strMonitor, modes, failed, [pMainFrame](bool bBefore) {
+			pMainFrame->OnDisplayDriverRestart(bBefore);
+		});
+		const int sel = m_cbMonitor.GetCurSel();
+		if (sel > 0 && sel < (int)m_monitors.size()) {
+			m_monitors[sel] = m_strMonitor;
+		}
+
+		if (status != FramePacking3DFullscreen::FP_APPLY_DONE) {
+			// the selection stays to be applied
+			m_bModesChanged = true;
+			SetModified();
+			if (status == FramePacking3DFullscreen::FP_APPLY_REJECTED) {
+				return FALSE;
+			}
+		} else {
+			SetCheckedModes(FramePacking3DFullscreen::GetExistingModes(m_strMonitor));
+			AfxGetAppSettings().iStereo3DFPModes = modes & ~failed;
+		}
+	}
 
 	return __super::OnApply();
 }
@@ -118,22 +132,29 @@ unsigned CPPageFramePacking::GetCheckedModes()
 	return modes;
 }
 
-void CPPageFramePacking::UpdateModes()
+void CPPageFramePacking::SetCheckedModes(unsigned modes)
 {
-	const int sel = m_cbMonitor.GetCurSel();
-	m_strMonitor = sel > 0 && sel < (int)m_monitors.size() ? m_monitors[sel] : FramePacking3DFullscreen::GetCurrentMonitor();
-
-	const unsigned modes = AfxGetAppSettings().iStereo3DFPModes | FramePacking3DFullscreen::GetAvailableModes(m_strMonitor);
 	for (unsigned i = 0; i < FramePacking3DFullscreen::FP_MODES_COUNT; i++) {
 		CheckDlgButton(IDC_CHECK1 + i, (modes & (1u << i)) ? BST_CHECKED : BST_UNCHECKED);
 	}
 }
 
+void CPPageFramePacking::UpdateModes()
+{
+	const int sel = m_cbMonitor.GetCurSel();
+	m_strMonitor = sel > 0 && sel < (int)m_monitors.size() ? m_monitors[sel] : FramePacking3DFullscreen::GetCurrentMonitor();
+
+	// the saved selection is offered only when Frame Packing is turned on
+	unsigned modes = FramePacking3DFullscreen::GetExistingModes(m_strMonitor);
+	if (s_bFirstTime) {
+		modes |= AfxGetAppSettings().iStereo3DFPModes;
+	}
+	SetCheckedModes(modes);
+}
+
 void CPPageFramePacking::OnMonitorChange()
 {
 	UpdateModes();
-	m_bModesChanged = true;
-	SetModified();
 }
 
 void CPPageFramePacking::OnModeClicked(UINT nID)

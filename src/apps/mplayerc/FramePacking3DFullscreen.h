@@ -21,6 +21,7 @@
 #pragma once
 
 #include <atlstr.h>
+#include <functional>
 #include "AppSettings.h"
 
 namespace FramePacking3DFullscreen {
@@ -42,16 +43,25 @@ namespace FramePacking3DFullscreen {
 		FP_MODES_DEFAULT      = FP_MODES_BASE,
 	};
 
+	enum ApplyStatus {
+		FP_APPLY_DONE,     // the EDID has the modes, except the failed ones the monitor does not support
+		FP_APPLY_FAILED,   // nothing was changed
+		FP_APPLY_REJECTED, // the selection cannot be applied as it is
+	};
+
 	bool FindFpDispMode(const CString& displayName, double fps, int videoWidth, dispmode& outDm);
+	bool IsFpDispMode(const dispmode& dm);
 
 	CString GetCurrentMonitor();
 	CString GetFullScreenMonitor();
 	std::vector<CString> GetMonitors();
 	CString GetMonitorName(const CString& displayName);
 	unsigned GetAvailableModes(const CString& displayName);
+	unsigned GetExistingModes(const CString& displayName);
 	CString FormatModes(unsigned modes, LPCWSTR separator);
-	// adds and removes modes in the monitor EDID; returns the written modes that did not appear
-	unsigned ApplyModes(HWND hOwner, const CString& displayName, unsigned add, unsigned remove);
+	// Makes the monitor EDID have exactly these modes. onDriverRestart(true/false) is called around the driver restart,
+	// after which displayName is updated: the monitor may get another one.
+	ApplyStatus ApplyModes(HWND hOwner, CString& displayName, unsigned modes, unsigned& failed, const std::function<void(bool)>& onDriverRestart);
 
 	int ApplyEdidOverride(const CString& displayName, const CString& newEdid, const CString& oldEdid);
 }
