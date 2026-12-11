@@ -58,6 +58,8 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <OptimizeReferences>true</OptimizeReferences>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <!-- the player loads the DLL itself, the import library is not needed next to it -->
+      <ImportLibrary>$(IntDir)$(TargetName).lib</ImportLibrary>
       <!-- the same libraries as lib\cmake\simulatedreality and srDirectX of the SDK -->
       <AdditionalLibraryDirectories>$(LeiaSRSdkDir)lib;$(LeiaSRSdkDir)third_party\GLog\lib\x64;$(LeiaSRSdkDir)third_party\Leap\lib;$(LeiaSRSdkDir)third_party\OpenCV\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>simulatedreality.lib;SimulatedRealityCore.lib;SimulatedRealityCameras.lib;SimulatedRealityHandTrackers.lib;SimulatedRealityFaceTrackers.lib;SimulatedRealityUserModelers.lib;SimulatedRealityDisplays.lib;DimencoWeaving.lib;SimulatedRealityDirectX.lib;glog.lib;LeapC.lib;opencv_world343.lib;%(AdditionalDependencies)</AdditionalDependencies>

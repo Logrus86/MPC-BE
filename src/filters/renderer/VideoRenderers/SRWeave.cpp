@@ -187,7 +187,21 @@ HRESULT CSRWeave::Weave(IDirect3DDevice9Ex* pDevice, HWND hWnd, IDirect3DTexture
 	const bool bInside = videoRect.left >= 0 && videoRect.top >= 0
 		&& videoRect.right <= (LONG)rtDesc.Width && videoRect.bottom <= (LONG)rtDesc.Height;
 
-	if (m_pWeaver && bInside && m_pWeaver->IsOnSRDisplay(hWnd)) {
+	// The lens covers the whole display and makes the rest of the screen shimmer,
+	// so it is on only while the player is the active application.
+	bool bActive = false;
+	if (const HWND hForeground = GetForegroundWindow()) {
+		DWORD processId = 0;
+		GetWindowThreadProcessId(hForeground, &processId);
+		bActive = processId == GetCurrentProcessId();
+	}
+
+	const bool bWeave = m_pWeaver && bInside && bActive && m_pWeaver->IsOnSRDisplay(hWnd);
+	if (m_pWeaver) {
+		m_pWeaver->EnableLens(bWeave);
+	}
+
+	if (bWeave) {
 		if (m_pViewsTexture && (m_viewSize != viewSize || m_viewFormat != srcDesc.Format)) {
 			m_pViewsTexture.Release();
 		}

@@ -29,7 +29,7 @@ public:
 	~CSRWeave();
 
 	// pSource holds the left and right views in videoRect, one above the other or side by side.
-	// Shows the left view if weaving is not possible.
+	// Shows the left view if weaving is not possible or another application is active.
 	HRESULT Weave(IDirect3DDevice9Ex* pDevice, HWND hWnd, IDirect3DTexture9* pSource, const CRect& videoRect, bool bTopBottom, IDirect3DSurface9* pRenderTarget);
 
 	void InvalidateDeviceObjects();
