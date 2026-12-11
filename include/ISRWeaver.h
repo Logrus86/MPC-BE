@@ -46,6 +46,9 @@ struct ISRWeaverDX9
 	virtual bool IsValid() = 0;
 
 	virtual bool IsOnSRDisplay(HWND hWnd) = 0;
+
+	// The lens covers the whole display.
+	virtual void EnableLens(bool bEnable) = 0;
 };
 
 // Returns nullptr if the SR service or the SR display is not available.

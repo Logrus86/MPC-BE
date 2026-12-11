@@ -57,6 +57,7 @@ namespace
 		SR::SRContext*          m_pContext  = nullptr;
 		SR::IDX9Weaver1*        m_pWeaver   = nullptr;
 		SR::SwitchableLensHint* m_pLensHint = nullptr; // owned by the context
+		bool                    m_bLensEnabled = false;
 		CSystemEventListener*   m_pListener = nullptr;
 
 		RECT      m_rcDisplay        = {};
@@ -115,9 +116,7 @@ namespace
 				// after the weaver and the senses
 				m_pContext->initialize();
 
-				if (m_pLensHint) {
-					try { m_pLensHint->enable(); } catch (...) {}
-				}
+				EnableLens(true);
 				return true;
 			}
 			catch (...) {
@@ -205,6 +204,22 @@ namespace
 			}
 			const POINT center = { rcWindow.left + (rcWindow.right - rcWindow.left) / 2, rcWindow.top + (rcWindow.bottom - rcWindow.top) / 2 };
 			return !!PtInRect(&m_rcDisplay, center);
+		}
+
+		void EnableLens(bool bEnable) override
+		{
+			if (m_pLensHint && bEnable != m_bLensEnabled) {
+				try {
+					if (bEnable) {
+						m_pLensHint->enable();
+					} else {
+						m_pLensHint->disable();
+					}
+				}
+				catch (...) {
+				}
+				m_bLensEnabled = bEnable;
+			}
 		}
 	};
 }
