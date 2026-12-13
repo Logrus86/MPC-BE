@@ -112,6 +112,12 @@ BOOL CPPageFramePacking::OnApply()
 			AfxGetAppSettings().iStereo3DFPModes = modes & ~failed;
 			AfxGetAppSettings().iStereo3DFPBlanking = blanking;
 			m_bBlankingChanged = false;
+
+			// Frame Packing has nothing to switch the full screen monitor to
+			if (AfxGetAppSettings().iStereo3DMode == STEREO3D_FRAMEPACKING
+					&& !FramePacking3DFullscreen::GetAvailableModes(FramePacking3DFullscreen::GetFullScreenMonitor())) {
+				pMainFrame->OnViewStereo3DMode(ID_STEREO3D_AUTO);
+			}
 		}
 	}
 
