@@ -433,6 +433,7 @@ public:
 	bool m_bFullScreenChangingMode;
 	bool m_bFirstFSAfterLaunchOnFullScreen;
 	bool m_bStartInD3DFullscreen;
+	bool m_bDeferredD3DFullscreen = false;
 	bool m_bHideCursor;
 
 	CComPtr<IBaseFilter> m_pRefClock; // Adjustable reference clock. GothSync

@@ -4671,6 +4671,14 @@ void CMainFrame::OnFilePostOpenMedia(std::unique_ptr<OpenMediaData>& pOMD)
 	if (s.fLaunchfullscreen && !s.ExclusiveFSAllowed() && !m_bFullScreen && !m_bAudioOnly) {
 		ToggleFullscreen(true, true);
 	}
+	if (m_bDeferredD3DFullscreen) {
+		m_bDeferredD3DFullscreen = false;
+		if (m_pD3DFS && !m_bAudioOnly) {
+			ToggleD3DFullscreen(true);
+		} else {
+			m_bStartInD3DFullscreen = true;
+		}
+	}
 
 	if (m_bAudioOnly) {
 		SetAudioPicture(s.nAudioWindowMode != 2);
@@ -4930,6 +4938,10 @@ void CMainFrame::OnFilePostCloseMedia()
 
 	if (IsD3DFullScreenMode()) {
 		DestroyD3DWindow();
+		m_bStartInD3DFullscreen = true;
+	}
+	if (m_bDeferredD3DFullscreen) {
+		m_bDeferredD3DFullscreen = false;
 		m_bStartInD3DFullscreen = true;
 	}
 
@@ -11522,7 +11534,7 @@ bool CMainFrame::IsFramePackingActive()
 
 bool CMainFrame::CheckFramePackingModes()
 {
-	if (FramePacking3DFullscreen::GetAvailableModes(FramePacking3DFullscreen::GetFullScreenMonitor()) & FramePacking3DFullscreen::FP_MODES_BASE) {
+	if (FramePacking3DFullscreen::GetAvailableModes(FramePacking3DFullscreen::GetFullScreenMonitor())) {
 		return true;
 	}
 
@@ -11536,7 +11548,7 @@ bool CMainFrame::CheckFramePackingModes()
 
 	// the monitor may get another name after the driver restart
 	return !m_bClosingState
-		&& (FramePacking3DFullscreen::GetAvailableModes(FramePacking3DFullscreen::GetFullScreenMonitor()) & FramePacking3DFullscreen::FP_MODES_BASE) != 0;
+		&& FramePacking3DFullscreen::GetAvailableModes(FramePacking3DFullscreen::GetFullScreenMonitor()) != 0;
 }
 
 int CMainFrame::GetSubtitleStereoMode(bool bMvcActive)
@@ -14482,8 +14494,13 @@ void CMainFrame::CheckMediaInfoFps(const OpenFileData* pFileData, const OpenDVDD
 	const bool fsmode =
 		(s.fullScreenModes.bEnabled == 1 && (IsD3DFullScreenMode() || m_bFullScreen || s.fLaunchfullscreen))
 		|| s.fullScreenModes.bEnabled == 2;
+	// Frame Packing takes the rate of its mode from the frame rate: the decoder may get a guessed one for MVC
+	const bool bFramePacking = s.iStereo3DMode == STEREO3D_FRAMEPACKING;
+	// it also goes full screen only after setting the mode, in OnFilePostOpenMedia()
+	const bool bDeferFullscreen = bFramePacking && (s.fLaunchfullscreen || m_bDeferredD3DFullscreen)
+		&& !m_bFullScreen && !IsD3DFullScreenMode();
 
-	if (!fsmode) {
+	if (!fsmode && !bFramePacking) {
 		return;
 	}
 
@@ -14493,7 +14510,7 @@ void CMainFrame::CheckMediaInfoFps(const OpenFileData* pFileData, const OpenDVDD
 		auto& fpath = pFileData->fi.GetPath();
 
 		if (::PathIsURLW(fpath)) {
-			m_bNeedAutoChangeMonitorMode = true;
+			m_bNeedAutoChangeMonitorMode = fsmode;
 			return;
 		}
 
@@ -14610,18 +14627,20 @@ void CMainFrame::CheckMediaInfoFps(const OpenFileData* pFileData, const OpenDVDD
 			}
 		}
 
-		// in Frame Packing the mode waits for the graph: only the decoder tells whether the video is MVC
-		if (m_savedDispModeFP.bValid) {
-			m_bNeedAutoChangeMonitorMode = true;
-		} else {
-			AutoChangeMonitorMode();
-		}
+		if (fsmode) {
+			// in Frame Packing the mode waits for the graph: only the decoder tells whether the video is MVC
+			if (m_savedDispModeFP.bValid) {
+				m_bNeedAutoChangeMonitorMode = true;
+			} else if (!bDeferFullscreen || s.fullScreenModes.bEnabled == 2) {
+				AutoChangeMonitorMode();
+			}
 
-		if (s.fLaunchfullscreen && !IsD3DFullScreenMode() && !m_bFullScreen && !m_bAudioOnly) {
-			ToggleFullscreen(true, true);
+			if (!bDeferFullscreen && s.fLaunchfullscreen && !IsD3DFullScreenMode() && !m_bFullScreen && !m_bAudioOnly) {
+				ToggleFullscreen(true, true);
+			}
 		}
 	} else {
-		m_bNeedAutoChangeMonitorMode = true;
+		m_bNeedAutoChangeMonitorMode = fsmode;
 	}
 }
 
@@ -18188,9 +18207,17 @@ void CMainFrame::OpenMedia(std::unique_ptr<OpenMediaData> pOMD)
 	bool bUseThread  = m_pGraphThread && s.fEnableWorkerThreadForOpening && (bDirectShow || !pFileData) && !pDeviceData;
 
 	// create d3dfs window if launching in fullscreen and d3dfs is enabled
+	m_bDeferredD3DFullscreen = false;
 	if (s.ExclusiveFSAllowed() && (m_bStartInD3DFullscreen || s.fLaunchfullscreen)) {
-		CreateFullScreenWindow();
-		m_pVideoWnd = m_pFullscreenWnd;
+		if (s.iStereo3DMode == STEREO3D_FRAMEPACKING) {
+			// the exclusive device keeps its display mode, and only the built graph tells
+			// whether the video is MVC: go full screen after setting the mode in OnFilePostOpenMedia()
+			m_bDeferredD3DFullscreen = true;
+			m_pVideoWnd = &m_wndView;
+		} else {
+			CreateFullScreenWindow();
+			m_pVideoWnd = m_pFullscreenWnd;
+		}
 		m_bStartInD3DFullscreen = false;
 	} else {
 		m_pVideoWnd = &m_wndView;
