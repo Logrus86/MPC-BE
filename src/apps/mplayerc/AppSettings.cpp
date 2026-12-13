@@ -753,6 +753,7 @@ void CAppSettings::ResetSettings()
 	iStereo3DMode = STEREO3D_AUTO;
 	bStereo3DSwapLR = false;
 	iStereo3DFPModes = FramePacking3DFullscreen::FP_MODES_DEFAULT;
+	iStereo3DFPBlanking = FramePacking3DFullscreen::FP_BLANKING_ADAPTIVE;
 
 	ShaderList.clear();
 	ShaderListScreenSpace.clear();
@@ -1409,6 +1410,7 @@ void CAppSettings::LoadSettings(bool bForce/* = false*/)
 	profile.ReadInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_MODE, iStereo3DMode, STEREO3D_AUTO, STEREO3D_FRAMEPACKING);
 	profile.ReadBool(IDS_R_SETTINGS, IDS_RS_STEREO3D_SWAPLEFTRIGHT, bStereo3DSwapLR);
 	profile.ReadInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_FP_MODES, iStereo3DFPModes, 0, FramePacking3DFullscreen::FP_MODES_ALL);
+	profile.ReadInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_FP_BLANKING, iStereo3DFPBlanking, FramePacking3DFullscreen::FP_BLANKING_ADAPTIVE, FramePacking3DFullscreen::FP_BLANKING_STANDARD);
 
 	{ // load shader list
 		int curPos;
@@ -1780,6 +1782,7 @@ void CAppSettings::SaveSettings()
 	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_MODE, iStereo3DMode);
 	profile.WriteBool(IDS_R_SETTINGS, IDS_RS_STEREO3D_SWAPLEFTRIGHT, bStereo3DSwapLR);
 	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_FP_MODES, iStereo3DFPModes);
+	profile.WriteInt(IDS_R_SETTINGS, IDS_RS_STEREO3D_FP_BLANKING, iStereo3DFPBlanking);
 
 	{ // save shader list
 		str.Empty();

@@ -624,6 +624,7 @@ public:
 	int				iStereo3DMode;
 	bool			bStereo3DSwapLR;
 	int				iStereo3DFPModes;
+	int				iStereo3DFPBlanking;
 
 	// Fullscreen
 	bool			fLaunchfullscreen;

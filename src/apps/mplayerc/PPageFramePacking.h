@@ -30,6 +30,7 @@ class CPPageFramePacking : public CPPageBase
 	std::vector<CString> m_monitors;
 	CString m_strMonitor;
 	bool m_bModesChanged = false;
+	bool m_bBlankingChanged = false;
 
 public:
 	CPPageFramePacking();
@@ -48,7 +49,7 @@ protected:
 
 	afx_msg void OnMonitorChange();
 	afx_msg void OnModeClicked(UINT nID);
-	afx_msg void OnCheckAll(UINT nID);
+	afx_msg void OnBlankingClicked(UINT nID);
 
 private:
 	unsigned GetCheckedModes();

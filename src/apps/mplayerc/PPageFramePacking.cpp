@@ -46,7 +46,7 @@ void CPPageFramePacking::DoDataExchange(CDataExchange* pDX)
 BEGIN_MESSAGE_MAP(CPPageFramePacking, CPPageBase)
 	ON_CBN_SELCHANGE(IDC_COMBO1, OnMonitorChange)
 	ON_CONTROL_RANGE(BN_CLICKED, IDC_CHECK1, IDC_CHECK8, OnModeClicked)
-	ON_COMMAND_RANGE(IDC_BUTTON2, IDC_BUTTON4, OnCheckAll)
+	ON_CONTROL_RANGE(BN_CLICKED, IDC_RADIO1, IDC_RADIO2, OnBlankingClicked)
 END_MESSAGE_MAP()
 
 BOOL CPPageFramePacking::OnInitDialog()
@@ -74,14 +74,8 @@ BOOL CPPageFramePacking::OnInitDialog()
 	m_cbMonitor.SetCurSel(sel);
 	UpdateModes();
 
-	CreateToolTip();
-	const CString tip = ResStr(IDS_FRAMEPACKING_EXPERIMENTAL);
-	for (unsigned i = 0; i < FramePacking3DFullscreen::FP_MODES_COUNT; i++) {
-		if (FramePacking3DFullscreen::FP_MODES_EXPERIMENTAL & (1u << i)) {
-			m_wndToolTip.AddTool(GetDlgItem(IDC_CHECK1 + i), tip);
-		}
-	}
-	m_wndToolTip.AddTool(GetDlgItem(IDC_BUTTON4), tip);
+	CheckRadioButton(IDC_RADIO1, IDC_RADIO2,
+		AfxGetAppSettings().iStereo3DFPBlanking == FramePacking3DFullscreen::FP_BLANKING_STANDARD ? IDC_RADIO2 : IDC_RADIO1);
 
 	m_bModesChanged = s_bFirstTime;
 
@@ -95,9 +89,10 @@ BOOL CPPageFramePacking::OnApply()
 		m_bModesChanged = false;
 
 		const unsigned modes = GetCheckedModes();
+		const int blanking = IsDlgButtonChecked(IDC_RADIO2) ? FramePacking3DFullscreen::FP_BLANKING_STANDARD : FramePacking3DFullscreen::FP_BLANKING_ADAPTIVE;
 		unsigned failed = 0;
 		CMainFrame* pMainFrame = AfxGetMainFrame();
-		const auto status = FramePacking3DFullscreen::ApplyModes(GetParentSheet()->GetSafeHwnd(), m_strMonitor, modes, failed, [pMainFrame](bool bBefore) {
+		const auto status = FramePacking3DFullscreen::ApplyModes(GetParentSheet()->GetSafeHwnd(), m_strMonitor, modes, blanking, m_bBlankingChanged, failed, [pMainFrame](bool bBefore) {
 			pMainFrame->OnDisplayDriverRestart(bBefore);
 		});
 		const int sel = m_cbMonitor.GetCurSel();
@@ -115,18 +110,21 @@ BOOL CPPageFramePacking::OnApply()
 		} else {
 			SetCheckedModes(FramePacking3DFullscreen::GetExistingModes(m_strMonitor));
 			AfxGetAppSettings().iStereo3DFPModes = modes & ~failed;
+			AfxGetAppSettings().iStereo3DFPBlanking = blanking;
+			m_bBlankingChanged = false;
 		}
 	}
 
 	return __super::OnApply();
 }
 
+// A check box stands for a pair of modes, the NTSC rate and the whole one, e.g. 23.976 and 24 Hz
 unsigned CPPageFramePacking::GetCheckedModes()
 {
 	unsigned modes = 0;
-	for (unsigned i = 0; i < FramePacking3DFullscreen::FP_MODES_COUNT; i++) {
+	for (unsigned i = 0; i < FramePacking3DFullscreen::FP_MODES_COUNT; i += 2) {
 		if (IsDlgButtonChecked(IDC_CHECK1 + i)) {
-			modes |= 1u << i;
+			modes |= 3u << i;
 		}
 	}
 	return modes;
@@ -134,8 +132,8 @@ unsigned CPPageFramePacking::GetCheckedModes()
 
 void CPPageFramePacking::SetCheckedModes(unsigned modes)
 {
-	for (unsigned i = 0; i < FramePacking3DFullscreen::FP_MODES_COUNT; i++) {
-		CheckDlgButton(IDC_CHECK1 + i, (modes & (1u << i)) ? BST_CHECKED : BST_UNCHECKED);
+	for (unsigned i = 0; i < FramePacking3DFullscreen::FP_MODES_COUNT; i += 2) {
+		CheckDlgButton(IDC_CHECK1 + i, (modes & (3u << i)) ? BST_CHECKED : BST_UNCHECKED);
 	}
 }
 
@@ -163,17 +161,9 @@ void CPPageFramePacking::OnModeClicked(UINT nID)
 	SetModified();
 }
 
-void CPPageFramePacking::OnCheckAll(UINT nID)
+void CPPageFramePacking::OnBlankingClicked(UINT nID)
 {
-	const unsigned group = nID == IDC_BUTTON2 ? FramePacking3DFullscreen::FP_MODES_720P
-						 : nID == IDC_BUTTON3 ? FramePacking3DFullscreen::FP_MODES_BASE
-						 : FramePacking3DFullscreen::FP_MODES_EXPERIMENTAL;
-	const bool bAllChecked = (GetCheckedModes() & group) == group;
-	for (unsigned i = 0; i < FramePacking3DFullscreen::FP_MODES_COUNT; i++) {
-		if (group & (1u << i)) {
-			CheckDlgButton(IDC_CHECK1 + i, bAllChecked ? BST_UNCHECKED : BST_CHECKED);
-		}
-	}
+	m_bBlankingChanged = true;
 	m_bModesChanged = true;
 	SetModified();
 }

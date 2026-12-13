@@ -48,17 +48,25 @@ struct Timing {
 	WORD     clock;
 	WORD     hActive, hFront, hSync, hBack;
 	WORD     vActive, vFront, vSync, vBack;
+	BYTE     flags;
 };
 
+// The HDMI 1.4a timings
 static const Timing kTimings[FP_MODES_COUNT] = {
-	{ FP_720P_5994,   L"59.94",  59, 14835, 1280, 110, 40, 220, 1470, 5, 5, 20 },
-	{ FP_720P_60,     L"60",     60, 14850, 1280, 110, 40, 220, 1470, 5, 5, 20 },
-	{ FP_1080P_23976, L"23.976", 23, 14835, 1920, 638, 44, 148, 2205, 4, 5, 36 },
-	{ FP_1080P_24,    L"24",     24, 14850, 1920, 638, 44, 148, 2205, 4, 5, 36 },
-	{ FP_1080P_47952, L"47.952", 47, 29670, 1920, 638, 44, 148, 2205, 4, 5, 36 },
-	{ FP_1080P_48,    L"48",     48, 29700, 1920, 638, 44, 148, 2205, 4, 5, 36 },
-	{ FP_1080P_5994,  L"59.94",  59, 29670, 1920,  88, 44, 148, 2205, 4, 5, 36 },
-	{ FP_1080P_60,    L"60",     60, 29700, 1920,  88, 44, 148, 2205, 4, 5, 36 },
+	{ FP_720P_5994,   L"59.94",  59, 14835, 1280, 110, 40, 220, 1470, 5, 5, 20, 0x1E },
+	{ FP_720P_60,     L"60",     60, 14850, 1280, 110, 40, 220, 1470, 5, 5, 20, 0x1E },
+	{ FP_1080P_23976, L"23.976", 23, 14835, 1920, 638, 44, 148, 2205, 4, 5, 36, 0x1E },
+	{ FP_1080P_24,    L"24",     24, 14850, 1920, 638, 44, 148, 2205, 4, 5, 36, 0x1E },
+	{ FP_1080P_47952, L"47.952", 47, 29670, 1920, 638, 44, 148, 2205, 4, 5, 36, 0x1E },
+	{ FP_1080P_48,    L"48",     48, 29700, 1920, 638, 44, 148, 2205, 4, 5, 36, 0x1E },
+	{ FP_1080P_5994,  L"59.94",  59, 29670, 1920,  88, 44, 148, 2205, 4, 5, 36, 0x1E },
+	{ FP_1080P_60,    L"60",     60, 29700, 1920,  88, 44, 148, 2205, 4, 5, 36, 0x1E },
+};
+
+struct Blanking {
+	WORD hFront, hSync, hBack;
+	WORD vFront, vSync, vBack;
+	BYTE flags;
 };
 
 // Windows reports the NTSC-style rates rounded down: 23 = 23.976 Hz, 59 = 59.94 Hz, ...
@@ -257,14 +265,59 @@ CString FormatModes(unsigned modes, LPCWSTR separator)
 	return str;
 }
 
-static const Timing& GetTiming(unsigned mode)
+// The blanking of the monitor's main resolution: its first detailed timing
+static bool GetNativeBlanking(const std::vector<BYTE>& edid, Blanking& b)
 {
-	for (const auto& t : kTimings) {
-		if (t.mode == mode) {
-			return t;
+	if (edid.size() < 128 || !(edid[54] || edid[55])) {
+		return false;
+	}
+	const BYTE* d = &edid[54];
+	const int hBlank = d[3] | ((d[4] & 0x0F) << 8);
+	const int vBlank = d[6] | ((d[7] & 0x0F) << 8);
+	const int hFront = d[8] | (((d[11] >> 6) & 3) << 8);
+	const int hSync  = d[9] | (((d[11] >> 4) & 3) << 8);
+	const int vFront = (d[10] >> 4) | (((d[11] >> 2) & 3) << 4);
+	const int vSync  = (d[10] & 0x0F) | ((d[11] & 3) << 4);
+	if ((d[17] & 0x80) || !hSync || !vSync || hFront + hSync > hBlank || vFront + vSync > vBlank) {
+		return false;
+	}
+	b = { (WORD)hFront, (WORD)hSync, (WORD)(hBlank - hFront - hSync),
+		  (WORD)vFront, (WORD)vSync, (WORD)(vBlank - vFront - vSync), (BYTE)(d[17] & 0x1E) };
+	return true;
+}
+
+// Sent as an ordinary display mode, without the HDMI 3D InfoFrame, the HDMI 3D formats with their exact
+// timings show no picture on some HDMI chains, while the blanking of the monitor's main resolution works.
+static Timing GetTiming(unsigned mode, const Blanking* adaptive = nullptr)
+{
+	Timing t = kTimings[0];
+	for (const auto& s : kTimings) {
+		if (s.mode == mode) {
+			t = s;
+			break;
 		}
 	}
-	return kTimings[0];
+
+	if (adaptive && (mode & FP_MODES_HDMI_3D)) {
+		Timing a = t;
+		a.hFront = adaptive->hFront;
+		a.hSync  = adaptive->hSync;
+		a.hBack  = adaptive->hBack;
+		a.vFront = adaptive->vFront;
+		a.vSync  = adaptive->vSync;
+		a.vBack  = adaptive->vBack;
+		a.flags  = adaptive->flags;
+		const double rate = ActualRefreshRate(a.winFreq);
+		const double clock = rate * (a.hActive + a.hFront + a.hSync + a.hBack) * (a.vActive + a.vFront + a.vSync + a.vBack) / 10000.0;
+		// Windows rounds the refresh rate down: a whole one must not get below
+		const double units = (rate == a.winFreq) ? std::ceil(clock - 1e-6) : std::round(clock);
+		if (units >= 1 && units <= 0xFFFF) {
+			a.clock = (WORD)units;
+			return a;
+		}
+	}
+
+	return t;
 }
 
 static double GetRate(const Timing& t)
@@ -320,7 +373,7 @@ static void MakeDtd(const Timing& t, const BYTE* size, BYTE* d)
 	d[14] = size[2];
 	d[15] = 0;
 	d[16] = 0;
-	d[17] = 0x1E;
+	d[17] = t.flags;
 }
 
 static size_t GetHfEeodbOffset(const std::vector<BYTE>& edid)
@@ -384,13 +437,14 @@ static unsigned GetEdidModes(const std::vector<BYTE>& edid)
 	return modes;
 }
 
-static unsigned GetNonStandardModes(const std::vector<BYTE>& edid)
+// The modes with other timings than the ones written now
+static unsigned GetMismatchedModes(const std::vector<BYTE>& edid, const Blanking* adaptive)
 {
 	unsigned modes = 0;
 	for (const size_t off : GetDtdOffsets(edid)) {
 		if (const unsigned mode = GetDtdMode(&edid[off])) {
 			BYTE dtd[18];
-			MakeDtd(GetTiming(mode), &edid[off + 12], dtd);
+			MakeDtd(GetTiming(mode, adaptive), &edid[off + 12], dtd);
 			if (memcmp(&edid[off], dtd, 12) || edid[off + 17] != dtd[17]) {
 				modes |= mode;
 			}
@@ -467,7 +521,7 @@ static std::vector<size_t> GetFreeDtdSlots(const std::vector<BYTE>& edid, bool b
 	return slots;
 }
 
-static bool PutModes(std::vector<BYTE>& edid, unsigned modes)
+static bool PutModes(std::vector<BYTE>& edid, unsigned modes, const Blanking* adaptive)
 {
 	BYTE size[3] = {};
 	if (edid[54] || edid[55]) {
@@ -477,7 +531,7 @@ static bool PutModes(std::vector<BYTE>& edid, unsigned modes)
 	for (const size_t off : GetDtdOffsets(edid)) {
 		const unsigned mode = GetDtdMode(&edid[off]);
 		if (mode & modes) {
-			MakeDtd(GetTiming(mode), size, &edid[off]);
+			MakeDtd(GetTiming(mode, adaptive), size, &edid[off]);
 			modes &= ~mode;
 		}
 	}
@@ -488,7 +542,7 @@ static bool PutModes(std::vector<BYTE>& edid, unsigned modes)
 				break;
 			}
 			const unsigned mode = modes & (0u - modes);
-			MakeDtd(GetTiming(mode), size, &edid[off]);
+			MakeDtd(GetTiming(mode, adaptive), size, &edid[off]);
 			modes &= ~mode;
 		}
 	};
@@ -912,8 +966,8 @@ int ApplyEdidOverride(const CString& displayName, const CString& newEdid, const 
 
 	int result = RestartAdapter(device);
 	// a slow receiver in the HDMI chain may take a while to report the modes
-	if (result == FPE_OK && (GetEdidModes(edid) & FP_MODES_BASE)
-			&& !(WaitForModes(device, FP_MODES_BASE, 20000) & FP_MODES_BASE)) {
+	const unsigned fpModes = GetEdidModes(edid);
+	if (result == FPE_OK && fpModes && !(WaitForModes(device, fpModes, 20000) & fpModes)) {
 		result = FPE_UNAVAILABLE;
 	}
 	if (result == FPE_OK) {
@@ -980,14 +1034,10 @@ static int RunElevated(HWND hOwner, const CString& displayName, const CString& n
 	return (int)code;
 }
 
-ApplyStatus ApplyModes(HWND hOwner, CString& displayName, unsigned modes, unsigned& failed, const std::function<void(bool)>& onDriverRestart)
+ApplyStatus ApplyModes(HWND hOwner, CString& displayName, unsigned modes, int blanking, bool bBlankingChanged, unsigned& failed, const std::function<void(bool)>& onDriverRestart)
 {
 	failed = 0;
 	modes &= FP_MODES_ALL;
-	if (modes && !(modes & FP_MODES_BASE)) {
-		AfxMessageBox(ResStr(IDS_FRAMEPACKING_NEED24), MB_ICONWARNING);
-		return FP_APPLY_REJECTED;
-	}
 
 	CString device;
 	std::vector<BYTE> edid;
@@ -998,6 +1048,9 @@ ApplyStatus ApplyModes(HWND hOwner, CString& displayName, unsigned modes, unsign
 		return FP_APPLY_FAILED;
 	}
 
+	Blanking native;
+	const Blanking* adaptive = (blanking == FP_BLANKING_ADAPTIVE && GetNativeBlanking(edid, native)) ? &native : nullptr;
+
 	const unsigned edidModes = GetEdidModes(edid);
 	const unsigned available = GetAvailableModes(displayName);
 	const unsigned existing  = edidModes & available;
@@ -1005,27 +1058,28 @@ ApplyStatus ApplyModes(HWND hOwner, CString& displayName, unsigned modes, unsign
 	// the modes the driver did not accept are removed as well, except the monitor's own ones
 	const unsigned remove    = edidModes & ~modes & (available | ~GetEdidModes(realEdid));
 
-	unsigned overwrite = 0;
+	const unsigned mismatched = GetMismatchedModes(edid, adaptive) & modes & ~add;
+	unsigned overwrite = bBlankingChanged ? (mismatched & FP_MODES_HDMI_3D) : 0;
 	if (add) {
-		if (const unsigned nonStandard = GetNonStandardModes(edid) & ~remove & ~add) {
+		if (const unsigned other = mismatched & ~overwrite) {
 			CString msg;
-			msg.Format(ResStr(IDS_FRAMEPACKING_EXISTING), FormatModes(nonStandard, L"\n").GetString());
+			msg.Format(ResStr(IDS_FRAMEPACKING_EXISTING), FormatModes(other, L"\n").GetString());
 			const int answer = AfxMessageBox(msg, MB_YESNOCANCEL | MB_ICONQUESTION);
 			if (answer == IDCANCEL) {
 				return FP_APPLY_REJECTED;
 			}
 			if (answer == IDYES) {
-				overwrite = nonStandard;
+				overwrite |= other;
 			}
 		}
 	}
-	if (!add && !remove) {
+	if (!add && !remove && !overwrite) {
 		return FP_APPLY_DONE;
 	}
 
 	std::vector<BYTE> edidNew = edid;
 	RemoveModes(edidNew, remove);
-	if (!PutModes(edidNew, add | overwrite)) {
+	if (!PutModes(edidNew, add | overwrite, adaptive)) {
 		AfxMessageBox(ResStr(IDS_FRAMEPACKING_NOSPACE), MB_ICONERROR);
 		return FP_APPLY_REJECTED;
 	}
@@ -1055,9 +1109,10 @@ ApplyStatus ApplyModes(HWND hOwner, CString& displayName, unsigned modes, unsign
 	case FPE_CANCELLED:
 		return FP_APPLY_FAILED;
 	case FPE_UNAVAILABLE: {
-		const unsigned base = (written & FP_MODES_BASE) ? (written & FP_MODES_BASE) : FP_MODES_BASE;
+		// none of the modes appeared, and the old EDID is back
+		const unsigned tried = written ? written : modes;
 		CString msg;
-		msg.Format(ResStr((base & (base - 1)) ? IDS_FRAMEPACKING_UNAVAILABLE2 : IDS_FRAMEPACKING_UNAVAILABLE), FormatModes(base, L", ").GetString());
+		msg.Format(ResStr((tried & (tried - 1)) ? IDS_FRAMEPACKING_UNAVAILABLE2 : IDS_FRAMEPACKING_UNAVAILABLE), FormatModes(tried, L", ").GetString());
 		AfxMessageBox(msg, MB_ICONERROR);
 		failed = written & ~GetExistingModes(displayName);
 		return FP_APPLY_DONE;

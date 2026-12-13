@@ -40,7 +40,13 @@ namespace FramePacking3DFullscreen {
 		FP_MODES_BASE         = FP_1080P_23976 | FP_1080P_24,
 		FP_MODES_720P         = FP_720P_5994 | FP_720P_60,
 		FP_MODES_EXPERIMENTAL = FP_1080P_47952 | FP_1080P_48 | FP_1080P_5994 | FP_1080P_60,
+		FP_MODES_HDMI_3D      = FP_MODES_720P | FP_MODES_BASE, // the HDMI 1.4a 3D formats, their blanking is selectable
 		FP_MODES_DEFAULT      = FP_MODES_BASE,
+	};
+
+	enum : int {
+		FP_BLANKING_ADAPTIVE, // the blanking of the monitor's main resolution
+		FP_BLANKING_STANDARD, // the HDMI 1.4a timings
 	};
 
 	enum ApplyStatus {
@@ -61,7 +67,8 @@ namespace FramePacking3DFullscreen {
 	CString FormatModes(unsigned modes, LPCWSTR separator);
 	// Makes the monitor EDID have exactly these modes. onDriverRestart(true/false) is called around the driver restart,
 	// after which displayName is updated: the monitor may get another one.
-	ApplyStatus ApplyModes(HWND hOwner, CString& displayName, unsigned modes, unsigned& failed, const std::function<void(bool)>& onDriverRestart);
+	// bBlankingChanged: the existing HDMI 3D modes get the blanking too.
+	ApplyStatus ApplyModes(HWND hOwner, CString& displayName, unsigned modes, int blanking, bool bBlankingChanged, unsigned& failed, const std::function<void(bool)>& onDriverRestart);
 
 	int ApplyEdidOverride(const CString& displayName, const CString& newEdid, const CString& oldEdid);
 }
